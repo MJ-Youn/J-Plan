@@ -238,18 +238,26 @@ const MapInner: React.FC<Props> = ({ itineraries, accommodations, selectedDay, s
             if (!isCancelled) {
                 setMarkers(newMarkers);
                 setPositions(newPositions);
+                setOpenGroupKey(null);
+                setHoveredGroupKey(null);
 
-                if (map && newMarkers.length > 0) {
-                    if (selectedItineraryId) {
-                        const target = newMarkers.find((m) => m.id === selectedItineraryId);
-                        if (target) {
-                            map.panTo({ lat: target.lat, lng: target.lng });
-                            map.setZoom(16);
-                        }
+                if (map && (newMarkers.length > 0 || newPositions.length > 0)) {
+                    const target = selectedItineraryId ? newMarkers.find((m) => m.id === selectedItineraryId) : undefined;
+                    if (target) {
+                        map.panTo({ lat: target.lat, lng: target.lng });
+                        map.setZoom(16);
                     } else {
                         const bounds = new google.maps.LatLngBounds();
                         newMarkers.forEach((m) => bounds.extend({ lat: m.lat, lng: m.lng }));
-                        map.fitBounds(bounds, { top: 50, bottom: 50, left: 50, right: 50 });
+                        newPositions.forEach((p) => bounds.extend(p));
+                        const ne = bounds.getNorthEast();
+                        const sw = bounds.getSouthWest();
+                        if (ne.equals(sw)) {
+                            map.panTo(ne);
+                            map.setZoom(15);
+                        } else {
+                            map.fitBounds(bounds, { top: 50, bottom: 50, left: 50, right: 50 });
+                        }
                     }
                 }
                 setIsLoading(false);
