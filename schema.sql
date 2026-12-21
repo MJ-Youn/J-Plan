@@ -64,3 +64,31 @@ CREATE TABLE IF NOT EXISTS travel_files (
 );
 
 CREATE INDEX IF NOT EXISTS idx_travel_files_travel ON travel_files(owner_id, travel_id);
+
+-- 클라이언트/서버 에러 로그 테이블
+CREATE TABLE IF NOT EXISTS error_logs (
+  id TEXT PRIMARY KEY,
+  source TEXT NOT NULL DEFAULT 'client', -- 'client' | 'server'
+  level TEXT NOT NULL DEFAULT 'error',
+  message TEXT NOT NULL,
+  stack TEXT,
+  path TEXT,
+  user_id TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_error_logs_created_at ON error_logs(created_at DESC);
+
+-- 사용자 피드백(버그 제보 / 기능 요청) 테이블
+CREATE TABLE IF NOT EXISTS feedbacks (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL DEFAULT 'feature', -- 'bug' | 'feature' | 'other'
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  user_email TEXT,
+  user_name TEXT,
+  path TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_feedbacks_created_at ON feedbacks(created_at DESC);

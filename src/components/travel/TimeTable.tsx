@@ -1,10 +1,11 @@
-import { AlignLeft, ArrowRight, ChevronDown, ChevronUp, Clock, Edit2, ExternalLink, FastForward, Map as MapIcon, Navigation, Save, Trash2, X } from 'lucide-react';
+import { AlertTriangle, AlignLeft, ArrowRight, ChevronDown, ChevronUp, Clock, Edit2, ExternalLink, FastForward, Map as MapIcon, Navigation, Save, Trash2, X } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTravelStore } from '../../store/travelStore';
 import type { Itinerary } from '../../types/travel';
 import { getTransportInfo, getTypeEmoji } from '../../types/travel';
 import { buildNavigationLinks } from '../../utils/navigationLinks';
 import { formatItineraryCostBadge, getItineraryCosts } from '../../utils/expenseService';
+import { detectScheduleConflicts } from '../../utils/itineraryValidator';
 /**
  * 시간대별 일정을 표시하는 타임테이블 컴포넌트입니다.
  *
@@ -57,6 +58,7 @@ const TimeTable: React.FC<Props> = ({ itineraries, selectedDay, isMapExpanded, t
     }, []);
 
     const [isMobile, setIsMobile] = useState(checkIsTouchDevice());
+    const scheduleWarnings = useMemo(() => detectScheduleConflicts(itineraries), [itineraries]);
 
     useEffect(() => {
         const handleResize = () => setIsMobile(checkIsTouchDevice());
@@ -460,6 +462,19 @@ const TimeTable: React.FC<Props> = ({ itineraries, selectedDay, isMapExpanded, t
                                 return (
                                     <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded">
                                         💰 {costBadge}
+                                    </span>
+                                );
+                            })()}
+                            {(() => {
+                                const warning = scheduleWarnings[p.event.id];
+                                if (!warning) return null;
+                                return (
+                                    <span
+                                        title={warning.message}
+                                        className="inline-flex items-center gap-0.5 text-[10px] font-bold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800/60 px-1.5 py-0.5 rounded"
+                                    >
+                                        <AlertTriangle size={10} />
+                                        {warning.type === 'overlap' ? '시간 겹침' : '이동시간 부족'}
                                     </span>
                                 );
                             })()}

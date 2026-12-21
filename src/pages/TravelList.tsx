@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Calendar, MapPin, MoreVertical, Edit2, Trash2, Upload, Users, LogOut, Bot } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Plus, Calendar, MapPin, MoreVertical, Edit2, Trash2, Upload, Users, LogOut, Bot, Copy, Search } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTravelStore } from '../store/travelStore';
 import type { Travel } from '../types/travel';
+import { isTravelCompleted } from '../utils/weatherService';
 import TravelDialog from '../components/travel/dialog/TravelDialog';
 import JsonImportModal from '../components/travel/dialog/JsonImportModal';
 import AiSkillGuideModal from '../components/travel/dialog/AiSkillGuideModal';
@@ -15,17 +16,33 @@ import AiSkillGuideModal from '../components/travel/dialog/AiSkillGuideModal';
  * @since 2026. 05. 14.
  */
 const TravelList: React.FC = () => {
-    const { travels, isLoading, fetchTravels, deleteTravel, importTravel } = useTravelStore();
+    const { travels, isLoading, fetchTravels, deleteTravel, duplicateTravel, importTravel } = useTravelStore();
     const navigate = useNavigate();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isJsonModalOpen, setIsJsonModalOpen] = useState(false);
     const [isAiSkillOpen, setIsAiSkillOpen] = useState(false);
     const [editTarget, setEditTarget] = useState<Travel | null>(null);
     const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'completed'>('all');
 
     useEffect(() => {
         fetchTravels();
     }, [fetchTravels]);
+
+    const filteredTravels = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return travels.filter((t) => {
+            const completed = isTravelCompleted(t.endDate);
+            if (statusFilter === 'upcoming' && completed) return false;
+            if (statusFilter === 'completed' && !completed) return false;
+            if (!q) return true;
+            return (
+                t.name.toLowerCase().includes(q) ||
+                (t.region && t.region.toLowerCase().includes(q))
+            );
+        });
+    }, [travels, searchQuery, statusFilter]);
 
     const handleOpenCreate = () => {
         setEditTarget(null);
@@ -38,6 +55,16 @@ const TravelList: React.FC = () => {
         setEditTarget(travel);
         setIsModalOpen(true);
         setOpenMenuId(null);
+    };
+
+    const handleDuplicate = async (e: React.MouseEvent, id: string) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpenMenuId(null);
+        const cloned = await duplicateTravel(id);
+        if (cloned) {
+            navigate(`/travels/${cloned.id}`);
+        }
     };
 
     const handleDelete = (e: React.MouseEvent, id: string) => {
@@ -71,7 +98,7 @@ const TravelList: React.FC = () => {
     return (
         <div className="h-full overflow-y-auto overscroll-contain">
             <div className="max-w-screen-2xl mx-auto w-full animate-fade-in-up pb-20">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
                 <h2 className="text-3xl font-bold">내 여행 일정</h2>
                 <div className="flex items-center space-x-2 flex-wrap gap-y-2">
                     <button
@@ -98,6 +125,43 @@ const TravelList: React.FC = () => {
                 </div>
             </div>
 
+            {travels.length > 0 && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                    <div className="relative flex-1 max-w-sm">
+                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="여행명 또는 지역 검색..."
+                            className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                        />
+                    </div>
+                    <div className="flex items-center gap-1.5 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl self-start sm:self-auto">
+                        {(
+                            [
+                                { id: 'all', label: '전체' },
+                                { id: 'upcoming', label: '예정 · 진행중' },
+                                { id: 'completed', label: '완료' },
+                            ] as const
+                        ).map((tab) => (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setStatusFilter(tab.id)}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                                    statusFilter === tab.id
+                                        ? 'bg-white dark:bg-gray-700 text-amber-600 dark:text-amber-400 shadow-sm'
+                                        : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
+
             {isLoading ? (
                 <div className="flex justify-center py-20">
                     <div className="w-10 h-10 border-4 border-amber-200 border-t-amber-600 rounded-full animate-spin"></div>
@@ -112,9 +176,13 @@ const TravelList: React.FC = () => {
                         첫 번째 여행을 만들어보세요!
                     </button>
                 </div>
+            ) : filteredTravels.length === 0 ? (
+                <div className="text-center py-16 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700">
+                    <p className="text-gray-500 dark:text-gray-400">검색 조건에 맞는 여행이 없습니다.</p>
+                </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {travels.map((travel) => {
+                    {filteredTravels.map((travel) => {
                         return (
                             <div
                                 key={`${travel.ownerId || 'own'}_${travel.id}`}
@@ -170,6 +238,13 @@ const TravelList: React.FC = () => {
                                             >
                                                 <Edit2 size={14} />
                                                 <span>수정</span>
+                                            </button>
+                                            <button
+                                                onClick={(e) => handleDuplicate(e, travel.id)}
+                                                className="w-full text-left px-4 py-2 text-sm flex items-center space-x-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                                            >
+                                                <Copy size={14} />
+                                                <span>복제</span>
                                             </button>
                                             {travel.isShared ? (
                                                 <button
