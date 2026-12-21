@@ -346,7 +346,6 @@ const MapInner: React.FC<Props> = ({ itineraries, accommodations, selectedDay, s
                 const isHovered = hoveredGroupKey === group.key;
                 const isPopoverOpen = openGroupKey === group.key && hasMultiple;
                 const isAccommodation = primary.type === '숙소';
-                const showLabel = isExpanded || isHovered || isSelected;
 
                 const zIndex = isPopoverOpen ? 2000 : isHovered || isSelected ? 1500 : group.isTravel ? 400 : isAccommodation ? 500 : 100;
 
@@ -426,74 +425,132 @@ const MapInner: React.FC<Props> = ({ itineraries, accommodations, selectedDay, s
                             )}
 
                             {group.isTravel ? (
-                                <div
-                                    style={{
-                                        transform: primary.rotation !== undefined && !isHovered && !isSelected ? `rotate(${primary.rotation}deg)` : 'none',
-                                        whiteSpace: 'nowrap',
-                                        transformOrigin: 'center center',
-                                        marginTop: '-12px',
-                                    }}
-                                    className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-all flex items-center justify-center gap-1 shadow-sm ${
-                                        isSelected
-                                            ? 'bg-amber-600 text-white scale-110'
-                                            : theme === 'dark'
-                                              ? 'bg-zinc-800/95 text-amber-400 border border-zinc-600 backdrop-blur-sm'
-                                              : 'bg-white/95 text-amber-700 border border-amber-200 backdrop-blur-sm'
-                                    }`}
-                                >
-                                    {primary.transportMode && <span>{getTransportInfo(primary.transportMode).emoji}</span>}
-                                    {showLabel ? (
-                                        <>
+                                <div className="relative flex items-center justify-center">
+                                    <div
+                                        style={{
+                                            transform: primary.rotation !== undefined && !isExpanded && !isSelected ? `rotate(${primary.rotation}deg)` : 'none',
+                                            whiteSpace: 'nowrap',
+                                            transformOrigin: 'center center',
+                                            marginTop: '-12px',
+                                        }}
+                                        className={`px-2 py-0.5 rounded-md text-[11px] font-bold transition-colors flex items-center justify-center gap-1 shadow-sm ${
+                                            isHovered && !isExpanded && !isSelected ? 'opacity-0' : ''
+                                        } ${
+                                            isSelected
+                                                ? 'bg-amber-600 text-white scale-110'
+                                                : theme === 'dark'
+                                                  ? 'bg-zinc-800/95 text-amber-400 border border-zinc-600 backdrop-blur-sm'
+                                                  : 'bg-white/95 text-amber-700 border border-amber-200 backdrop-blur-sm'
+                                        }`}
+                                    >
+                                        {primary.transportMode && <span>{getTransportInfo(primary.transportMode).emoji}</span>}
+                                        {isExpanded || isSelected ? (
+                                            <>
+                                                {primary.distance && <span>{primary.distance}</span>}
+                                                {primary.distance && primary.duration && <span>·</span>}
+                                                <span>{formatDuration(primary.duration) || primary.content}</span>
+                                            </>
+                                        ) : (
+                                            <span>{formatDuration(primary.duration) || primary.distance || '이동'}</span>
+                                        )}
+                                        {hasMultiple && (
+                                            <span className="ml-0.5 px-1 py-0 rounded bg-amber-500 text-white text-[9px] font-extrabold">
+                                                +{group.items.length - 1}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {isHovered && !isExpanded && !isSelected && (
+                                        <div
+                                            style={{
+                                                whiteSpace: 'nowrap',
+                                                marginTop: '-12px',
+                                            }}
+                                            className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[11px] font-bold flex items-center justify-center gap-1 shadow-md ${
+                                                theme === 'dark'
+                                                    ? 'bg-zinc-800/95 text-amber-400 border border-zinc-600 backdrop-blur-sm'
+                                                    : 'bg-white/95 text-amber-700 border border-amber-200 backdrop-blur-sm'
+                                            }`}
+                                        >
+                                            {primary.transportMode && <span>{getTransportInfo(primary.transportMode).emoji}</span>}
                                             {primary.distance && <span>{primary.distance}</span>}
                                             {primary.distance && primary.duration && <span>·</span>}
                                             <span>{formatDuration(primary.duration) || primary.content}</span>
-                                        </>
-                                    ) : (
-                                        <span>{formatDuration(primary.duration) || primary.distance || '이동'}</span>
-                                    )}
-                                    {hasMultiple && (
-                                        <span className="ml-0.5 px-1 py-0 rounded bg-amber-500 text-white text-[9px] font-extrabold">
-                                            +{group.items.length - 1}
-                                        </span>
+                                            {hasMultiple && (
+                                                <span className="ml-0.5 px-1 py-0 rounded bg-amber-500 text-white text-[9px] font-extrabold">
+                                                    +{group.items.length - 1}
+                                                </span>
+                                            )}
+                                        </div>
                                     )}
                                 </div>
                             ) : (
-                                <div
-                                    style={{ width: showLabel ? 'max-content' : 'auto' }}
-                                    className={`rounded-full shadow-lg text-xs font-bold border-2 transition-all flex items-center justify-center relative ${
-                                        showLabel ? 'px-3 py-1.5 rounded-xl' : 'px-2 py-1 min-w-[36px] h-9'
-                                    } ${
-                                        isSelected
-                                            ? isAccommodation
-                                                ? 'bg-amber-600 text-white border-amber-800 scale-110'
-                                                : theme === 'dark'
-                                                  ? 'bg-amber-500 text-zinc-900 border-amber-700 scale-110'
-                                                  : 'bg-amber-600 text-white border-amber-800 scale-110'
-                                            : isAccommodation
-                                              ? theme === 'dark'
-                                                  ? 'bg-amber-900/90 text-amber-100 border-amber-700 hover:border-amber-400'
-                                                  : 'bg-amber-50 text-amber-700 border-amber-300 hover:border-amber-500'
-                                              : theme === 'dark'
-                                                ? 'bg-zinc-800/95 text-zinc-100 border-zinc-600 hover:border-amber-400'
-                                                : 'bg-white/95 text-gray-800 border-gray-300 hover:border-amber-500'
-                                    }`}
-                                >
-                                    <span className={showLabel ? 'mr-1.5' : 'text-sm'}>
-                                        {isAccommodation ? '🏠' : getTypeEmoji(primary.type as ItineraryType)}
-                                    </span>
-                                    {!showLabel && primary.seq !== undefined && (
-                                        <span className="ml-0.5 text-[11px] font-extrabold">{primary.seq}</span>
-                                    )}
-                                    {showLabel && (
-                                        <span>
-                                            {primary.seq !== undefined ? `${primary.seq}. ` : ''}
-                                            {primary.content}
+                                <div className="relative flex items-center justify-center">
+                                    <div
+                                        style={{ width: isExpanded || isSelected ? 'max-content' : 'auto' }}
+                                        className={`rounded-full shadow-lg text-xs font-bold border-2 transition-colors flex items-center justify-center relative ${
+                                            isExpanded || isSelected ? 'px-3 h-9 rounded-xl' : 'px-2 py-1 min-w-[36px] h-9'
+                                        } ${
+                                            isHovered && !isExpanded && !isSelected ? 'opacity-0' : ''
+                                        } ${
+                                            isSelected
+                                                ? isAccommodation
+                                                    ? 'bg-amber-600 text-white border-amber-800 scale-110'
+                                                    : theme === 'dark'
+                                                      ? 'bg-amber-500 text-zinc-900 border-amber-700 scale-110'
+                                                      : 'bg-amber-600 text-white border-amber-800 scale-110'
+                                                : isAccommodation
+                                                  ? theme === 'dark'
+                                                      ? 'bg-amber-900/90 text-amber-100 border-amber-700 hover:border-amber-400'
+                                                      : 'bg-amber-50 text-amber-700 border-amber-300 hover:border-amber-500'
+                                                  : theme === 'dark'
+                                                    ? 'bg-zinc-800/95 text-zinc-100 border-zinc-600 hover:border-amber-400'
+                                                    : 'bg-white/95 text-gray-800 border-gray-300 hover:border-amber-500'
+                                        }`}
+                                    >
+                                        <span className={isExpanded || isSelected ? 'mr-1.5' : 'text-sm'}>
+                                            {isAccommodation ? '🏠' : getTypeEmoji(primary.type as ItineraryType)}
                                         </span>
-                                    )}
-                                    {hasMultiple && (
-                                        <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold leading-none">
-                                            +{group.items.length - 1}
-                                        </span>
+                                        {!(isExpanded || isSelected) && primary.seq !== undefined && (
+                                            <span className="ml-0.5 text-[11px] font-extrabold">{primary.seq}</span>
+                                        )}
+                                        {(isExpanded || isSelected) && (
+                                            <span>
+                                                {primary.seq !== undefined ? `${primary.seq}. ` : ''}
+                                                {primary.content}
+                                            </span>
+                                        )}
+                                        {hasMultiple && (
+                                            <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold leading-none">
+                                                +{group.items.length - 1}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {isHovered && !isExpanded && !isSelected && (
+                                        <div
+                                            style={{ width: 'max-content' }}
+                                            className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-3 h-9 rounded-xl shadow-lg text-xs font-bold border-2 flex items-center justify-center whitespace-nowrap ${
+                                                isAccommodation
+                                                    ? theme === 'dark'
+                                                        ? 'bg-amber-900/95 text-amber-100 border-amber-400'
+                                                        : 'bg-amber-50 text-amber-700 border-amber-500'
+                                                    : theme === 'dark'
+                                                      ? 'bg-zinc-800/95 text-zinc-100 border-amber-400'
+                                                      : 'bg-white/95 text-gray-800 border-amber-500'
+                                            }`}
+                                        >
+                                            <span className="mr-1.5">
+                                                {isAccommodation ? '🏠' : getTypeEmoji(primary.type as ItineraryType)}
+                                            </span>
+                                            <span>
+                                                {primary.seq !== undefined ? `${primary.seq}. ` : ''}
+                                                {primary.content}
+                                            </span>
+                                            {hasMultiple && (
+                                                <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold leading-none">
+                                                    +{group.items.length - 1}
+                                                </span>
+                                            )}
+                                        </div>
                                     )}
                                 </div>
                             )}
