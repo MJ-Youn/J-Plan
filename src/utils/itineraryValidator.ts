@@ -74,7 +74,7 @@ export function detectScheduleConflicts(itineraries: Itinerary[]): Record<string
                     type: 'overlap',
                     message: `이전 일정('${curr.content}')과 ${overlapMins}분 겹칩니다.`,
                 };
-            } else if (curr.type === '이동') {
+            } else if (curr.type === '이동' && curr.transportMode !== 'FLIGHT') {
                 const requiredMins = parseDurationToMinutes(curr.duration);
                 const allocatedMins = currEnd - currStart;
                 if (requiredMins !== null && requiredMins > allocatedMins + 5) {
@@ -82,7 +82,7 @@ export function detectScheduleConflicts(itineraries: Itinerary[]): Record<string
                         itineraryId: curr.id,
                         dayIndex,
                         type: 'tight_transition',
-                        message: `예상 이동 시간(${requiredMins}분)보다 배정 시간(${allocatedMins}분)이 짧습니다.`,
+                        message: `예상 이동 시간(${requiredMins}분)이 배정 시간(${allocatedMins}분)보다 깁니다. 시작·종료 시간을 조정해 주세요.`,
                     };
                 }
             }

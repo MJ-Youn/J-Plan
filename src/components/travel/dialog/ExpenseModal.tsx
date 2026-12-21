@@ -18,6 +18,7 @@ import {
 } from '../../../utils/expenseService';
 import ExpenseCharts from './ExpenseCharts';
 import SettlementJsonModal, { type SettlementApplyOptions } from './SettlementJsonModal';
+import { Tooltip } from '../../common/Tooltip';
 
 interface ExpenseModalProps {
     isOpen: boolean;
@@ -478,25 +479,52 @@ const ExpenseModalContent: React.FC<ExpenseModalProps> = ({ onClose, travel, can
                         </div>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                        <span
-                            className={`text-[10px] px-2 py-0.5 rounded-full border flex items-center gap-1 ${
-                                isFromDbRate
-                                    ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300'
-                                    : 'bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-gray-300'
-                            }`}
-                            title={isFromDbRate ? 'DB에 저장된 당시 환율 정보를 불러왔습니다' : undefined}
-                        >
-                            {isFromDbRate ? (
-                                <Database size={10} className="text-sky-500" />
-                            ) : (
-                                <RefreshCw size={10} className={isLiveRate ? 'text-emerald-500' : 'text-gray-400'} />
-                            )}
-                            {isFromDbRate
-                                ? `DB 저장 환율 (100엔 ≈ ${Math.round(rates.JPY * 100)}원)`
-                                : isLiveRate
-                                  ? `실시간 환율 (100엔 ≈ ${Math.round(rates.JPY * 100)}원)`
-                                  : '기본 환율 적용'}
-                        </span>
+                        {(() => {
+                            const foreignCurrencies = currencyTotals
+                                .map(([cur]) => cur)
+                                .filter((cur): cur is Exclude<ExpenseCurrency, 'KRW'> => cur !== 'KRW');
+                            const primaryCur: Exclude<ExpenseCurrency, 'KRW'> = foreignCurrencies[0] || 'JPY';
+                            const formatRateUnit = (cur: Exclude<ExpenseCurrency, 'KRW'>) => {
+                                if (cur === 'JPY') return `100엔 ≈ ${Math.round(rates.JPY * 100).toLocaleString()}원`;
+                                if (cur === 'VND') return `100 VND ≈ ${(rates.VND * 100).toFixed(1).replace(/\.0$/, '')}원`;
+                                return `1 ${cur} ≈ ${rates[cur].toFixed(1).replace(/\.0$/, '')}원`;
+                            };
+                            const rateSummary = formatRateUnit(primaryCur);
+                            const allRatesTooltip = (
+                                <div className="space-y-1">
+                                    <div className="font-bold">
+                                        {isFromDbRate ? 'DB에 저장된 당시 환율입니다.' : isLiveRate ? 'Frankfurter 실시간 환율 기준입니다.' : '기본 환율(오프라인/폴백) 기준입니다.'}
+                                    </div>
+                                    <div>
+                                        {(foreignCurrencies.length > 0 ? foreignCurrencies : [primaryCur])
+                                            .map((c) => formatRateUnit(c))
+                                            .join(' · ')}
+                                    </div>
+                                </div>
+                            );
+                            return (
+                                <Tooltip content={allRatesTooltip}>
+                                    <span
+                                        className={`text-[10px] px-2 py-0.5 rounded-full border flex items-center gap-1 cursor-help ${
+                                            isFromDbRate
+                                                ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300'
+                                                : 'bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-gray-300'
+                                        }`}
+                                    >
+                                        {isFromDbRate ? (
+                                            <Database size={10} className="text-sky-500" />
+                                        ) : (
+                                            <RefreshCw size={10} className={isLiveRate ? 'text-emerald-500' : 'text-gray-400'} />
+                                        )}
+                                        {isFromDbRate
+                                            ? `DB 저장 환율 (${rateSummary})`
+                                            : isLiveRate
+                                              ? `실시간 환율 (${rateSummary})`
+                                              : `기본 환율 (${rateSummary})`}
+                                    </span>
+                                </Tooltip>
+                            );
+                        })()}
                         {currencyTotals.length > 0 && (
                             <div className="text-[11px] text-gray-500 dark:text-gray-400">
                                 {currencyTotals.map(([cur, val]) => `${val.toLocaleString()} ${cur}`).join(' · ')}

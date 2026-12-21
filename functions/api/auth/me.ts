@@ -1,4 +1,5 @@
 import { jwtVerify } from 'jose';
+import { isAdminUser, type AdminContextUser } from '../_utils/adminAuth';
 
 export async function onRequestGet(context: any) {
     const { request, env } = context;
@@ -22,9 +23,18 @@ export async function onRequestGet(context: any) {
             return new Response(JSON.stringify({ user: null }), { status: 401 });
         }
 
-        return new Response(JSON.stringify({ user: results[0] }), {
-            headers: { 'Content-Type': 'application/json' },
-        });
+        const userRow = results[0] as AdminContextUser & Record<string, unknown>;
+        return new Response(
+            JSON.stringify({
+                user: {
+                    ...userRow,
+                    isAdmin: isAdminUser(userRow, env),
+                },
+            }),
+            {
+                headers: { 'Content-Type': 'application/json' },
+            },
+        );
     } catch (err) {
         console.error('[Auth Me] JWT verification failed:', err);
         return new Response(JSON.stringify({ user: null }), { status: 401 });

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { differenceInDays, parseISO } from 'date-fns';
 import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import { useTravelStore } from '../store/travelStore';
+import { useAuthStore } from '../store/authStore';
 import TimeTable from '../components/travel/TimeTable';
 import ItineraryDialog from '../components/travel/dialog/ItineraryDialog';
 import AccommodationDialog from '../components/travel/dialog/AccommodationDialog';
@@ -84,14 +85,15 @@ const TravelDetail: React.FC = () => {
     const [loadedMapTravelId, setLoadedMapTravelId] = useState<string | null>(null);
     const hasLoadedListRef = useRef(false);
 
+    const { user } = useAuthStore();
     const travel = travels.find((t) => t.id === id);
 
     useEffect(() => {
-        if (travels.length === 0 && !hasLoadedListRef.current) {
+        if ((travels.length === 0 || !travel) && !hasLoadedListRef.current) {
             hasLoadedListRef.current = true;
             fetchTravels();
         }
-    }, [travels.length, fetchTravels]);
+    }, [travels.length, travel, fetchTravels]);
 
     useEffect(() => {
         if (id && travels.length > 0) {
@@ -323,7 +325,7 @@ const TravelDetail: React.FC = () => {
                 onUndo={undo}
                 onRedo={redo}
                 autoSaveEnabled={autoSaveEnabled}
-                onToggleAutoSave={() => setAutoSaveEnabled(!autoSaveEnabled)}
+                onToggleAutoSave={() => setAutoSaveEnabled(!autoSaveEnabled, user?.id)}
                 hasUnsavedChanges={hasUnsavedChanges}
             />
 
