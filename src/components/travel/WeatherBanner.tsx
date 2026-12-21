@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import { addDays, differenceInDays, format, parseISO } from 'date-fns';
-import { CloudSun, Database, HelpCircle } from 'lucide-react';
+import { CloudSun, Database, ExternalLink, HelpCircle } from 'lucide-react';
 import type { Accommodation, Itinerary, StoredDayWeather, Travel } from '../../types/travel';
 import { fetchTravelWeather, isTravelCompleted } from '../../utils/weatherService';
 import { Tooltip } from '../common/Tooltip';
@@ -16,8 +16,9 @@ interface WeatherBannerProps {
 
 const geoCoordCache = new Map<string, { lat: number; lng: number }>();
 
+const OPEN_METEO_URL = 'https://open-meteo.com/';
 const HISTORICAL_WEATHER_REASON =
-    '실시간 일기 예보는 출발일 기준 16일 이내부터 제공됩니다. 아직 예보가 나오지 않은 일정은 작년 같은 기간의 실제 기온을 참고용으로 표시합니다.';
+    '날씨 정보는 Open-Meteo API에서 불러옵니다. 실시간 일기 예보는 출발일 기준 16일 이내부터 제공되며, 그 이전에는 작년 같은 기간의 실제 기온을 참고용으로 표시합니다.';
 
 /**
  * 작년 기온이 표시되는 이유를 안내하는 ? 아이콘 툴팁 컴포넌트입니다.
@@ -205,22 +206,32 @@ const WeatherBanner: React.FC<WeatherBannerProps> = ({
     if (selectedDay !== 'all') {
         const dayWeather = weatherList.find((w) => w.dayIndex === selectedDay);
         if (!dayWeather) return null;
+        const weatherSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${dayWeather.placeLabel} 날씨`)}`;
         return (
             <div
                 className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1 rounded-2xl sm:rounded-full bg-sky-50 dark:bg-sky-950/40 border border-sky-200/70 dark:border-sky-800/50 text-xs text-sky-900 dark:text-sky-200 max-w-full"
-                title={`기준 위치: ${dayWeather.placeLabel}`}
+                title={`기준 위치: ${dayWeather.placeLabel} (출처: Open-Meteo)`}
             >
-                <span className="font-bold text-sky-700 dark:text-sky-400 shrink-0">
-                    {dayWeather.dayIndex}일차({formatShortDate(dayWeather.date)})
-                </span>
-                <span className="shrink-0">{dayWeather.emoji}</span>
-                <span className="font-bold truncate max-w-[140px] sm:max-w-[180px]">{dayWeather.placeLabel}</span>
-                <span className="whitespace-nowrap">
-                    {dayWeather.label} {dayWeather.tempMin}°~{dayWeather.tempMax}°
-                </span>
-                {typeof dayWeather.precipProb === 'number' && (
-                    <span className="text-sky-600 dark:text-sky-400 font-medium whitespace-nowrap">강수 {dayWeather.precipProb}%</span>
-                )}
+                <a
+                    href={weatherSearchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 hover:underline"
+                    title="새 탭에서 상세 날씨 검색"
+                >
+                    <span className="font-bold text-sky-700 dark:text-sky-400 shrink-0">
+                        {dayWeather.dayIndex}일차({formatShortDate(dayWeather.date)})
+                    </span>
+                    <span className="shrink-0">{dayWeather.emoji}</span>
+                    <span className="font-bold truncate max-w-[140px] sm:max-w-[180px]">{dayWeather.placeLabel}</span>
+                    <span className="whitespace-nowrap">
+                        {dayWeather.label} {dayWeather.tempMin}°~{dayWeather.tempMax}°
+                    </span>
+                    {typeof dayWeather.precipProb === 'number' && (
+                        <span className="text-sky-600 dark:text-sky-400 font-medium whitespace-nowrap">강수 {dayWeather.precipProb}%</span>
+                    )}
+                    <ExternalLink size={11} className="text-sky-500/80 shrink-0" />
+                </a>
                 {isHistorical && (
                     <span className="inline-flex items-center gap-0.5 text-[10px] text-sky-600/80 dark:text-sky-400/80 whitespace-nowrap">
                         (작년 참고)
@@ -228,7 +239,7 @@ const WeatherBanner: React.FC<WeatherBannerProps> = ({
                     </span>
                 )}
                 {isFromDb && (
-                    <Tooltip content="DB에 저장된 날씨 정보를 불러왔습니다">
+                    <Tooltip content="DB에 저장된 날씨 정보를 불러왔습니다 (출처: Open-Meteo)">
                         <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 font-semibold whitespace-nowrap cursor-help">
                             <Database size={10} />
                             DB 저장
@@ -242,11 +253,19 @@ const WeatherBanner: React.FC<WeatherBannerProps> = ({
     return (
         <div className="w-full min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:overflow-x-auto pb-0.5 scrollbar-none">
             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 dark:text-sky-400 shrink-0 mr-1 whitespace-nowrap">
-                <CloudSun size={14} />
-                {isHistorical ? '작년 기온' : '숙소 기준 날씨'}:
+                <a
+                    href={OPEN_METEO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 hover:underline"
+                    title="날씨 출처: Open-Meteo (클릭 시 새 탭으로 이동)"
+                >
+                    <CloudSun size={14} />
+                    <span>{isHistorical ? '작년 기온' : '숙소 기준 날씨'}:</span>
+                </a>
                 {isHistorical && <HistoricalWeatherHint />}
                 {isFromDb && (
-                    <Tooltip content="DB에 저장된 날씨 정보를 불러왔습니다">
+                    <Tooltip content="DB에 저장된 날씨 정보를 불러왔습니다 (출처: Open-Meteo)">
                         <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 font-semibold cursor-help">
                             <Database size={10} />
                             DB 저장
@@ -255,10 +274,13 @@ const WeatherBanner: React.FC<WeatherBannerProps> = ({
                 )}
             </span>
             {weatherList.map((w) => (
-                <div
+                <a
                     key={w.dayIndex}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50/90 dark:bg-sky-950/30 border border-sky-200/60 dark:border-sky-800/40 text-[11px] text-sky-900 dark:text-sky-200 whitespace-nowrap shrink-0"
-                    title={`${w.dayIndex}일차(${formatShortDate(w.date)}) · ${w.placeLabel} · ${w.label} (${w.tempMin}°C ~ ${w.tempMax}°C)`}
+                    href={`https://www.google.com/search?q=${encodeURIComponent(`${w.placeLabel} 날씨`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50/90 hover:bg-sky-100 dark:bg-sky-950/30 dark:hover:bg-sky-900/40 border border-sky-200/60 dark:border-sky-800/40 text-[11px] text-sky-900 dark:text-sky-200 whitespace-nowrap shrink-0 transition-colors"
+                    title={`${w.dayIndex}일차(${formatShortDate(w.date)}) · ${w.placeLabel} · ${w.label} (${w.tempMin}°C ~ ${w.tempMax}°C) · 클릭 시 새 탭에서 상세 날씨 확인`}
                 >
                     <span className="font-bold text-sky-700 dark:text-sky-400">
                         {w.dayIndex}일차({formatShortDate(w.date)})
@@ -267,7 +289,7 @@ const WeatherBanner: React.FC<WeatherBannerProps> = ({
                     <span>
                         {w.tempMin}°/{w.tempMax}°
                     </span>
-                </div>
+                </a>
             ))}
         </div>
     );
