@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useMapsLibrary } from '@vis.gl/react-google-maps';
 import { addDays, differenceInDays, format, parseISO } from 'date-fns';
-import { CloudSun, Database } from 'lucide-react';
+import { CloudSun, Database, HelpCircle } from 'lucide-react';
 import type { Accommodation, Itinerary, StoredDayWeather, Travel } from '../../types/travel';
 import { fetchTravelWeather, isTravelCompleted } from '../../utils/weatherService';
 
@@ -14,6 +14,67 @@ interface WeatherBannerProps {
 }
 
 const geoCoordCache = new Map<string, { lat: number; lng: number }>();
+
+const HISTORICAL_WEATHER_REASON =
+    '실시간 일기 예보는 출발일 기준 16일 이내부터 제공됩니다. 아직 예보가 나오지 않은 일정은 작년 같은 기간의 실제 기온을 참고용으로 표시합니다.';
+
+/**
+ * 작년 기온이 표시되는 이유를 안내하는 ? 아이콘 툴팁 컴포넌트입니다.
+ * overflow-x-auto 컨테이너 내부에서도 잘리지 않도록 fixed 좌표로 툴팁을 렌더링합니다.
+ */
+const HistoricalWeatherHint: React.FC = () => {
+    const [open, setOpen] = useState(false);
+    const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+    const btnRef = useRef<HTMLButtonElement>(null);
+
+    const updatePos = () => {
+        if (!btnRef.current) return;
+        const rect = btnRef.current.getBoundingClientRect();
+        const tooltipWidth = 256;
+        const left = Math.max(12, Math.min(rect.left + rect.width / 2 - tooltipWidth / 2, window.innerWidth - tooltipWidth - 12));
+        setPos({ top: rect.bottom + 6, left });
+    };
+
+    const handleOpen = () => {
+        updatePos();
+        setOpen(true);
+    };
+
+    return (
+        <span className="inline-flex items-center">
+            <button
+                ref={btnRef}
+                type="button"
+                aria-label="작년 기온 표시 안내"
+                title={HISTORICAL_WEATHER_REASON}
+                onMouseEnter={handleOpen}
+                onMouseLeave={() => setOpen(false)}
+                onFocus={handleOpen}
+                onBlur={() => setOpen(false)}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    if (open) {
+                        setOpen(false);
+                    } else {
+                        handleOpen();
+                    }
+                }}
+                className="inline-flex items-center justify-center text-sky-600/80 hover:text-sky-700 dark:text-sky-400/80 dark:hover:text-sky-300 transition-colors cursor-help p-0.5 rounded-full"
+            >
+                <HelpCircle size={13} />
+            </button>
+            {open && pos && (
+                <div
+                    role="tooltip"
+                    style={{ top: pos.top, left: pos.left }}
+                    className="fixed z-[3000] w-64 px-3 py-2 rounded-xl bg-gray-900/95 dark:bg-zinc-800/95 text-white text-[11px] leading-relaxed font-normal shadow-xl border border-gray-700/60 dark:border-zinc-700 pointer-events-none whitespace-normal"
+                >
+                    {HISTORICAL_WEATHER_REASON}
+                </div>
+            )}
+        </span>
+    );
+};
 
 /**
  * Open-Meteo 무료 API를 활용해 각 일차의 숙소 위치를 기준으로 일별 날씨를 표시하는 위젯입니다.
@@ -202,7 +263,12 @@ const WeatherBanner: React.FC<WeatherBannerProps> = ({
                 {typeof dayWeather.precipProb === 'number' && (
                     <span className="text-sky-600 dark:text-sky-400 font-medium whitespace-nowrap">강수 {dayWeather.precipProb}%</span>
                 )}
-                {isHistorical && <span className="text-[10px] text-sky-600/80 dark:text-sky-400/80 whitespace-nowrap">(작년 참고)</span>}
+                {isHistorical && (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] text-sky-600/80 dark:text-sky-400/80 whitespace-nowrap">
+                        (작년 참고)
+                        <HistoricalWeatherHint />
+                    </span>
+                )}
                 {isFromDb && (
                     <span
                         className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 font-semibold whitespace-nowrap"
@@ -220,7 +286,8 @@ const WeatherBanner: React.FC<WeatherBannerProps> = ({
         <div className="w-full min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:overflow-x-auto pb-0.5 scrollbar-none">
             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 dark:text-sky-400 shrink-0 mr-1 whitespace-nowrap">
                 <CloudSun size={14} />
-                {isHistorical ? '작년 기온:' : '숙소 기준 날씨:'}
+                {isHistorical ? '작년 기온' : '숙소 기준 날씨'}:
+                {isHistorical && <HistoricalWeatherHint />}
                 {isFromDb && (
                     <span
                         className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 font-semibold"
