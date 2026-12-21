@@ -287,7 +287,10 @@ const TravelDetail: React.FC = () => {
                     <DayFilter
                         days={totalDays}
                         selectedDay={selectedDay}
-                        setSelectedDay={setSelectedDay}
+                        setSelectedDay={(day) => {
+                            setSelectedDay(day);
+                            setSelectedItineraryId(null);
+                        }}
                     />
                     <WeatherBanner
                         travel={travel}
