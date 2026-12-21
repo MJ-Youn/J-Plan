@@ -29,6 +29,15 @@ export async function onRequestGet(context: any) {
     }
 
     const kakaoUrl = `https://apis-navi.kakaomobility.com/v1/directions?origin=${origin}&destination=${destination}&priority=${priority}`;
+    const cacheKey = new Request(url.toString(), { method: 'GET' });
+    const cache = typeof caches !== 'undefined' ? (caches as unknown as { default: Cache }).default : null;
+
+    if (cache) {
+        const cached = await cache.match(cacheKey);
+        if (cached) {
+            return cached;
+        }
+    }
 
     try {
         const res = await fetch(kakaoUrl, {
@@ -36,18 +45,26 @@ export async function onRequestGet(context: any) {
                 'Authorization': `KakaoAK ${KAKAO_KEY}`
             }
         });
-        
+
         const data = await res.json();
-        return new Response(JSON.stringify(data), {
-            headers: { 
+        const response = new Response(JSON.stringify(data), {
+            headers: {
                 'Content-Type': 'application/json',
-                'Access-Control-Allow-Origin': '*' // Worker 환경에 따라 필요 시 조절
-            }
+                'Cache-Control': 'public, max-age=3600',
+                'Access-Control-Allow-Origin': '*',
+            },
         });
-    } catch (error) {
-        return new Response(JSON.stringify({ error: 'Kakao API 호출 중 오류가 발생했습니다.' }), { 
+
+        if (cache && res.ok) {
+            context.waitUntil?.(cache.put(cacheKey, response.clone()));
+        }
+
+        return response;
+    } catch (err) {
+        console.error('[KakaoDirections] Proxy error:', err);
+        return new Response(JSON.stringify({ error: 'Kakao API 호출 중 오류가 발생했습니다.' }), {
             status: 500,
-            headers: { 'Content-Type': 'application/json' }
+            headers: { 'Content-Type': 'application/json' },
         });
     }
 }

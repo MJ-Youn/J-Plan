@@ -44,6 +44,15 @@ export interface StoredExchangeRates {
 }
 
 /**
+ * 여행 지출 예산 설정 인터페이스
+ */
+export interface TravelBudget {
+  total?: number;
+  daily?: number;
+  currency?: ExpenseCurrency;
+}
+
+/**
  * 여행 기본 정보 인터페이스
  *
  * @author 윤명준 (MJ Yun)
@@ -59,6 +68,7 @@ export interface Travel {
   ownerId?: string; // 소유자 ID (공유받은 여행일 때 사용)
   ownerName?: string; // 소유자 이름
   exportMeta?: TravelExportMeta; // Excel 출력용 메타데이터
+  budget?: TravelBudget; // 목표 예산 설정
   weatherSnapshot?: {
     items: StoredDayWeather[];
     updatedAt: string;

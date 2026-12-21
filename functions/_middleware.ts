@@ -11,8 +11,8 @@ export const onRequest = async (context: any) => {
   const { request, env, next } = context;
   const url = new URL(request.url);
 
-  // 데이터 관련 API만 보호
-  if (!url.pathname.startsWith('/api/data/')) {
+  // 데이터 및 관리자 API 보호
+  if (!url.pathname.startsWith('/api/data/') && !url.pathname.startsWith('/api/admin/')) {
     return next();
   }
 

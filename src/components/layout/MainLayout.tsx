@@ -1,9 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Outlet, Link } from 'react-router-dom';
-import { Sun, Moon, Map, LogOut, Download, WifiOff, RefreshCw, X } from 'lucide-react';
+import { Sun, Moon, Map, LogOut, Download, WifiOff, RefreshCw, X, Shield, HelpCircle, MessageSquarePlus, Sparkles, Megaphone } from 'lucide-react';
 import { useThemeStore } from '../../store/themeStore';
 import { useAuthStore } from '../../store/authStore';
+import { useTravelStore } from '../../store/travelStore';
 import { usePwa } from '../../hooks/usePwa';
+import { GITHUB_REPO_URL } from '../../data/releaseNotes';
+import { FaqModal, FeedbackModal, PrivacyPolicyModal, ReleaseNotesModal } from '../common/ServiceModals';
+
+interface SystemNotice {
+    id: string;
+    message: string;
+    level: 'info' | 'warning' | 'error';
+}
+
+const SEEN_VERSION_KEY = 'jplan_seen_version';
 
 /**
  * 어플리케이션의 메인 레이아웃 컴포넌트입니다.
@@ -15,12 +26,60 @@ import { usePwa } from '../../hooks/usePwa';
 const MainLayout: React.FC = () => {
     const { theme, toggleTheme } = useThemeStore();
     const { user, isLoading, logout } = useAuthStore();
+    const { pendingOfflineSyncCount, syncOfflineQueue } = useTravelStore();
     const { isOffline, canInstall, isIosInstallable, hasUpdate, installApp, applyUpdate } = usePwa();
     const [showIosGuide, setShowIosGuide] = useState(false);
+    const [notice, setNotice] = useState<SystemNotice | null>(null);
+    const [dismissedNoticeId, setDismissedNoticeId] = useState<string | null>(null);
+    const [isReleaseOpen, setIsReleaseOpen] = useState(false);
+    const [isFaqOpen, setIsFaqOpen] = useState(false);
+    const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+    const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
+    const [hasUnseenRelease, setHasUnseenRelease] = useState<boolean>(() => {
+        try {
+            return localStorage.getItem(SEEN_VERSION_KEY) !== __APP_VERSION__;
+        } catch {
+            return false;
+        }
+    });
 
     useEffect(() => {
         document.documentElement.classList.toggle('dark', theme === 'dark');
     }, [theme]);
+
+    useEffect(() => {
+        if (import.meta.env.DEV) return;
+        let cancelled = false;
+        fetch('/api/notice')
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data: { notice?: SystemNotice | null } | null) => {
+                if (!cancelled && data?.notice) {
+                    setNotice(data.notice);
+                }
+            })
+            .catch(() => {
+                // 공지 조회 실패 무시
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const handleOpenReleaseNotes = () => {
+        setIsReleaseOpen(true);
+        setHasUnseenRelease(false);
+        try {
+            localStorage.setItem(SEEN_VERSION_KEY, __APP_VERSION__);
+        } catch {
+            // ignore
+        }
+    };
+
+    useEffect(() => {
+        if (!isOffline && pendingOfflineSyncCount > 0) {
+            void syncOfflineQueue();
+        }
+    }, [isOffline, pendingOfflineSyncCount, syncOfflineQueue]);
 
     const handleInstallClick = async () => {
         if (canInstall) {
@@ -46,6 +105,18 @@ const MainLayout: React.FC = () => {
                     </div>
 
                     <nav className="flex items-center space-x-2 sm:space-x-3">
+                        {pendingOfflineSyncCount > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => void syncOfflineQueue()}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300 border border-sky-200 dark:border-sky-800"
+                                title="오프라인 변경 사항 동기화 대기 중 (클릭하여 재시도)"
+                            >
+                                <RefreshCw size={12} />
+                                <span>동기화 대기 {pendingOfflineSyncCount}</span>
+                            </button>
+                        )}
+
                         {isOffline && (
                             <span
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
@@ -77,6 +148,14 @@ const MainLayout: React.FC = () => {
 
                         {!isLoading && user ? (
                             <div className="flex items-center space-x-3">
+                                <Link
+                                    to="/admin"
+                                    className="p-2 text-gray-500 hover:text-amber-600 transition-colors"
+                                    title="관리자 대시보드"
+                                    aria-label="Admin Dashboard"
+                                >
+                                    <Shield size={18} />
+                                </Link>
                                 <img
                                     src={user.avatar_url}
                                     alt={user.name}
@@ -104,6 +183,32 @@ const MainLayout: React.FC = () => {
                     </nav>
                 </div>
             </header>
+
+            {/* 긴급 공지 / 점검 배너 */}
+            {notice && dismissedNoticeId !== notice.id && (
+                <div
+                    className={`shrink-0 border-b px-4 py-2 text-xs flex items-center justify-between gap-2 print:hidden ${
+                        notice.level === 'error'
+                            ? 'bg-red-50 dark:bg-red-950/60 border-red-200 dark:border-red-800/70 text-red-900 dark:text-red-200'
+                            : notice.level === 'warning'
+                              ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200'
+                              : 'bg-sky-50 dark:bg-sky-950/60 border-sky-200 dark:border-sky-800/70 text-sky-900 dark:text-sky-200'
+                    }`}
+                >
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                        <Megaphone size={14} className="shrink-0" />
+                        <span>{notice.message}</span>
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => setDismissedNoticeId(notice.id)}
+                        className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 shrink-0"
+                        aria-label="공지 닫기"
+                    >
+                        <X size={14} />
+                    </button>
+                </div>
+            )}
 
             {/* iOS Safari 홈 화면 추가 안내 배너 */}
             {showIosGuide && (
@@ -143,9 +248,65 @@ const MainLayout: React.FC = () => {
             </main>
 
             {/* 푸터 영역 */}
-            <footer className="shrink-0 border-t border-gray-200 dark:border-gray-800 py-2 print:hidden">
-                <div className="w-full px-4 sm:px-6 text-center text-sm text-gray-500 dark:text-gray-400">© 2026 J-Plan. All rights reserved.</div>
+            <footer className="shrink-0 border-t border-gray-200 dark:border-gray-800 py-2 px-4 sm:px-6 print:hidden">
+                <div className="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+                    <div className="flex items-center gap-2">
+                        <span>© 2026 J-Plan.</span>
+                        <button
+                            type="button"
+                            onClick={handleOpenReleaseNotes}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 hover:bg-amber-50 dark:bg-gray-800 dark:hover:bg-amber-950/40 text-gray-700 dark:text-gray-300 hover:text-amber-600 dark:hover:text-amber-400 font-mono font-semibold transition-colors"
+                            title="배포 버전 및 패치노트 확인"
+                        >
+                            <Sparkles size={11} className="text-amber-500" />
+                            <span>v{__APP_VERSION__}</span>
+                            {hasUnseenRelease && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />}
+                        </button>
+                    </div>
+                    <div className="flex items-center gap-3 flex-wrap">
+                        <button
+                            type="button"
+                            onClick={() => setIsFaqOpen(true)}
+                            className="inline-flex items-center gap-1 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                        >
+                            <HelpCircle size={13} />
+                            <span>Q&amp;A</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setIsFeedbackOpen(true)}
+                            className="inline-flex items-center gap-1 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                        >
+                            <MessageSquarePlus size={13} />
+                            <span>피드백</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setIsPrivacyOpen(true)}
+                            className="hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                        >
+                            개인정보 · 보안
+                        </button>
+                        <a
+                            href={GITHUB_REPO_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+                            title="J-Plan GitHub 저장소 열기"
+                        >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+                            </svg>
+                            <span>GitHub</span>
+                        </a>
+                    </div>
+                </div>
             </footer>
+
+            <ReleaseNotesModal isOpen={isReleaseOpen} onClose={() => setIsReleaseOpen(false)} />
+            <FaqModal isOpen={isFaqOpen} onClose={() => setIsFaqOpen(false)} />
+            <FeedbackModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} />
+            <PrivacyPolicyModal isOpen={isPrivacyOpen} onClose={() => setIsPrivacyOpen(false)} />
         </div>
     );
 };

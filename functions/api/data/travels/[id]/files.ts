@@ -136,6 +136,37 @@ export async function onRequestPost(context: any) {
             return new Response(JSON.stringify({ error: validation.error }), { status: 400 });
         }
 
+        // 사용자별 R2 저장 용량 및 여행별 파일 개수 제한 체크
+        const quotaBytes = Number(env.USER_STORAGE_QUOTA_BYTES) || 100 * 1024 * 1024; // 기본 100MB
+        const maxFilesPerTravel = Number(env.MAX_FILES_PER_TRAVEL) || 50;
+        const usageRow = (await db
+            .prepare(
+                `SELECT
+                    COALESCE(SUM(CASE WHEN owner_id = ? AND storage_type = 'r2' THEN file_size ELSE 0 END), 0) AS total_bytes,
+                    COALESCE(SUM(CASE WHEN owner_id = ? AND travel_id = ? THEN 1 ELSE 0 END), 0) AS travel_count
+                 FROM travel_files`,
+            )
+            .bind(resolved.ownerId, resolved.ownerId, travelId)
+            .first()) as { total_bytes?: number; travel_count?: number } | null;
+
+        const currentBytes = Number(usageRow?.total_bytes || 0);
+        const travelCount = Number(usageRow?.travel_count || 0);
+
+        if (travelCount >= maxFilesPerTravel) {
+            return new Response(
+                JSON.stringify({ error: `여행당 최대 ${maxFilesPerTravel}개까지만 서류를 등록할 수 있습니다.` }),
+                { status: 413, headers: { 'Content-Type': 'application/json' } },
+            );
+        }
+
+        if (currentBytes + uploaded.size > quotaBytes) {
+            const quotaMb = Math.round(quotaBytes / (1024 * 1024));
+            return new Response(
+                JSON.stringify({ error: `사용자당 서류 저장 용량 한도(${quotaMb}MB)를 초과했습니다.` }),
+                { status: 413, headers: { 'Content-Type': 'application/json' } },
+            );
+        }
+
         const title = String(formData.get('title') || uploaded.name).trim();
         const category = String(formData.get('category') || '기타');
         const reservationNumber = String(formData.get('reservationNumber') || '').trim();

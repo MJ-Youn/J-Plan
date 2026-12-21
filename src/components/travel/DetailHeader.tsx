@@ -17,6 +17,9 @@ import {
     CalendarPlus,
     CheckSquare,
     Wallet,
+    Undo2,
+    Redo2,
+    CheckCircle2,
 } from 'lucide-react';
 import type { Travel } from '../../types/travel';
 
@@ -35,6 +38,13 @@ interface DetailHeaderProps {
     onOpenAccModal: () => void;
     onOpenNewItinerary: () => void;
     onShare?: () => void;
+    canUndo?: boolean;
+    canRedo?: boolean;
+    onUndo?: () => void;
+    onRedo?: () => void;
+    autoSaveEnabled?: boolean;
+    onToggleAutoSave?: () => void;
+    hasUnsavedChanges?: boolean;
 }
 
 /**
@@ -60,6 +70,13 @@ const DetailHeader: React.FC<DetailHeaderProps> = ({
     onOpenAccModal,
     onOpenNewItinerary,
     onShare,
+    canUndo = false,
+    canRedo = false,
+    onUndo,
+    onRedo,
+    autoSaveEnabled,
+    onToggleAutoSave,
+    hasUnsavedChanges = false,
 }) => {
     const [isMoreOpen, setIsMoreOpen] = useState(false);
     const moreRef = useRef<HTMLDivElement>(null);
@@ -112,7 +129,52 @@ const DetailHeader: React.FC<DetailHeaderProps> = ({
             </div>
 
             {/* 우측 주요 액션 버튼 그룹 */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 self-end md:self-auto">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 self-end md:self-auto flex-wrap justify-end">
+                {(onUndo || onRedo) && (
+                    <div className="flex items-center bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5 shrink-0">
+                        {onUndo && (
+                            <button
+                                type="button"
+                                onClick={onUndo}
+                                disabled={!canUndo}
+                                title="실행 취소 (Ctrl+Z)"
+                                className="p-1.5 rounded-md text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-700 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                            >
+                                <Undo2 size={14} />
+                            </button>
+                        )}
+                        {onRedo && (
+                            <button
+                                type="button"
+                                onClick={onRedo}
+                                disabled={!canRedo}
+                                title="다시 실행 (Ctrl+Shift+Z)"
+                                className="p-1.5 rounded-md text-gray-600 dark:text-gray-300 hover:bg-white dark:hover:bg-gray-700 disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                            >
+                                <Redo2 size={14} />
+                            </button>
+                        )}
+                    </div>
+                )}
+
+                {onToggleAutoSave && (
+                    <button
+                        type="button"
+                        onClick={onToggleAutoSave}
+                        title={autoSaveEnabled ? '자동 저장 켜짐 (클릭하여 끄기)' : '자동 저장 꺼짐 (클릭하여 켜기)'}
+                        className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors shrink-0 ${
+                            autoSaveEnabled
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50'
+                                : 'bg-gray-50 text-gray-500 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'
+                        }`}
+                    >
+                        <CheckCircle2 size={12} />
+                        <span className="hidden sm:inline">
+                            {autoSaveEnabled ? (hasUnsavedChanges ? '자동저장 대기' : '자동저장 ON') : '수동저장'}
+                        </span>
+                    </button>
+                )}
+
                 {onOpenExcelPreview && (
                     <button
                         onClick={onOpenExcelPreview}

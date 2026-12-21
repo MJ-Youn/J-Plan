@@ -9,6 +9,7 @@ import Login from './pages/Login';
 import TravelDetail from './pages/TravelDetail';
 import TravelList from './pages/TravelList';
 import SharedTravelDetail from './pages/SharedTravelDetail';
+import AdminDashboard from './pages/AdminDashboard';
 
 /**
  * 앱 루트 컴포넌트입니다.
@@ -59,6 +60,10 @@ function App() {
                     <Route
                         path="travels/:id"
                         element={<TravelDetail />}
+                    />
+                    <Route
+                        path="admin"
+                        element={<AdminDashboard />}
                     />
                 </Route>
             </Routes>

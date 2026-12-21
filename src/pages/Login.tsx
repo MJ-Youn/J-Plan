@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { MOCK_USER, useAuthStore } from '../store/authStore';
+import { PrivacyPolicyModal } from '../components/common/ServiceModals';
 
 /**
  * 내부 상대 경로인지 확인하여 오픈 리다이렉트를 방지합니다.
@@ -29,6 +30,7 @@ const Login: React.FC = () => {
     const [searchParams] = useSearchParams();
     const { user, checkAuth, setUser, isLoading } = useAuthStore();
     const [token, setToken] = useState<string | null>(null);
+    const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
 
     const redirectPath = getSafeRedirectPath(searchParams.get('redirect'));
 
@@ -165,10 +167,18 @@ const Login: React.FC = () => {
                     </button>
                 </div>
 
-                <div className="mt-12 pt-8 border-t border-gray-50 dark:border-gray-800">
+                <div className="mt-12 pt-8 border-t border-gray-50 dark:border-gray-800 space-y-2">
                     <p className="text-[10px] text-gray-400 dark:text-gray-500 font-bold uppercase tracking-widest">Powered by Cloudflare Pages & Workers</p>
+                    <button
+                        type="button"
+                        onClick={() => setIsPrivacyOpen(true)}
+                        className="text-[11px] text-gray-500 hover:text-amber-600 dark:text-gray-400 dark:hover:text-amber-400 underline transition-colors"
+                    >
+                        개인정보 처리 및 서류 암호화 안내
+                    </button>
                 </div>
             </div>
+            <PrivacyPolicyModal isOpen={isPrivacyOpen} onClose={() => setIsPrivacyOpen(false)} />
         </div>
     );
 };

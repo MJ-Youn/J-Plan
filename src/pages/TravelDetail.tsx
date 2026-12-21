@@ -50,6 +50,13 @@ const TravelDetail: React.FC = () => {
         updateFullTravelDetail,
         saveTravelDetail,
         updateTravel,
+        undoStack,
+        redoStack,
+        undo,
+        redo,
+        autoSaveEnabled,
+        setAutoSaveEnabled,
+        hasUnsavedChanges,
     } = useTravelStore();
 
     // Google Maps 라이브러리 (경로 계산 및 지오코딩)
@@ -101,6 +108,38 @@ const TravelDetail: React.FC = () => {
             }
         }
     }, [selectedItineraryId]);
+
+    // Undo / Redo 키보드 단축키 (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y)
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            const target = e.target as HTMLElement | null;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+                return;
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                if (e.shiftKey) {
+                    redo();
+                } else {
+                    undo();
+                }
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+                e.preventDefault();
+                redo();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [undo, redo]);
+
+    // 자동 저장 (변경 후 2.5초 디바운스)
+    useEffect(() => {
+        if (!autoSaveEnabled || !hasUnsavedChanges || !id || conflictState) return;
+        const timer = window.setTimeout(() => {
+            void saveTravelDetail(id);
+        }, 2500);
+        return () => window.clearTimeout(timer);
+    }, [autoSaveEnabled, hasUnsavedChanges, id, conflictState, saveTravelDetail]);
 
     // Hook 호출 순서 보장을 위해 early return 이전에 모든 hook 호출
     const travelAccommodations = useMemo(() => accommodations.filter((a) => a.travelId === id).sort((a, b) => a.dayIndex - b.dayIndex), [accommodations, id]);
@@ -279,6 +318,13 @@ const TravelDetail: React.FC = () => {
                     setIsItineraryModalOpen(true);
                 }}
                 onShare={() => setIsShareModalOpen(true)}
+                canUndo={undoStack.length > 0}
+                canRedo={redoStack.length > 0}
+                onUndo={undo}
+                onRedo={redo}
+                autoSaveEnabled={autoSaveEnabled}
+                onToggleAutoSave={() => setAutoSaveEnabled(!autoSaveEnabled)}
+                hasUnsavedChanges={hasUnsavedChanges}
             />
 
             {/* 필터 및 날씨 & 뷰 토글 */}

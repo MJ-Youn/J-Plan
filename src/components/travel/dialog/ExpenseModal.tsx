@@ -59,6 +59,8 @@ const ExpenseModalContent: React.FC<ExpenseModalProps> = ({ onClose, travel, can
     const [filterDay, setFilterDay] = useState<number | 'ALL'>('ALL');
     const [isSaving, setIsSaving] = useState(false);
     const [isSettlementJsonOpen, setIsSettlementJsonOpen] = useState(false);
+    const [isEditingBudget, setIsEditingBudget] = useState(false);
+    const [budgetInput, setBudgetInput] = useState(travel.budget?.total ? String(travel.budget.total) : '');
 
     // 인라인 수정 상태
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -387,7 +389,7 @@ const ExpenseModalContent: React.FC<ExpenseModalProps> = ({ onClose, travel, can
 
                 {/* 요약 배너 */}
                 <div className="px-4 sm:px-6 py-3 bg-amber-50/50 dark:bg-amber-950/20 border-b border-gray-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-                    <div>
+                    <div className="flex-1 min-w-[200px]">
                         <div className="text-[11px] font-bold text-amber-700 dark:text-amber-400">총 지출 (원화 환산)</div>
                         <div className="text-lg sm:text-xl font-black text-gray-900 dark:text-white">
                             {settlement.totalKrw.toLocaleString()}원
@@ -395,6 +397,83 @@ const ExpenseModalContent: React.FC<ExpenseModalProps> = ({ onClose, travel, can
                                 <span className="ml-2 text-xs font-semibold text-gray-500">
                                     (1인 약 {Math.round(settlement.totalKrw / participants.length).toLocaleString()}원)
                                 </span>
+                            )}
+                        </div>
+                        {/* 목표 예산 설정 및 진행률 */}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                            {isEditingBudget ? (
+                                <div className="flex items-center gap-1.5">
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        value={budgetInput}
+                                        onChange={(e) => setBudgetInput(e.target.value)}
+                                        placeholder="목표 예산 (원)"
+                                        className="w-32 px-2 py-1 text-xs rounded-lg border border-amber-300 dark:border-zinc-700 bg-white dark:bg-zinc-800"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={async () => {
+                                            const parsed = Number(budgetInput);
+                                            const nextBudget = parsed > 0 ? { ...travel.budget, total: parsed, currency: 'KRW' as const } : undefined;
+                                            await updateTravel(travel.id, { budget: nextBudget });
+                                            setIsEditingBudget(false);
+                                        }}
+                                        className="px-2 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-bold hover:bg-amber-700"
+                                    >
+                                        저장
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsEditingBudget(false)}
+                                        className="px-2 py-1 rounded-lg text-[11px] text-gray-500 hover:bg-gray-100 dark:hover:bg-zinc-800"
+                                    >
+                                        취소
+                                    </button>
+                                </div>
+                            ) : travel.budget?.total && travel.budget.total > 0 ? (
+                                (() => {
+                                    const pct = Math.round((settlement.totalKrw / travel.budget.total) * 100);
+                                    const isOver = pct >= 100;
+                                    const isNear = pct >= 80 && !isOver;
+                                    return (
+                                        <div className="w-full max-w-sm space-y-1">
+                                            <div className="flex items-center justify-between text-[11px]">
+                                                <span className={`font-bold ${isOver ? 'text-red-600 dark:text-red-400' : isNear ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
+                                                    예산 {travel.budget.total.toLocaleString()}원 대비 {pct}% {isOver ? '⚠️ 예산 초과!' : isNear ? '⚡ 주의' : ''}
+                                                </span>
+                                                {canEdit && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setBudgetInput(String(travel.budget?.total || ''));
+                                                            setIsEditingBudget(true);
+                                                        }}
+                                                        className="text-[10px] text-gray-500 hover:text-amber-600 underline"
+                                                    >
+                                                        예산 수정
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <div className="w-full h-1.5 bg-gray-200 dark:bg-zinc-700 rounded-full overflow-hidden">
+                                                <div
+                                                    className={`h-full transition-all ${isOver ? 'bg-red-500' : isNear ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                                                    style={{ width: `${Math.min(100, pct)}%` }}
+                                                />
+                                            </div>
+                                        </div>
+                                    );
+                                })()
+                            ) : (
+                                canEdit && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsEditingBudget(true)}
+                                        className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 hover:underline"
+                                    >
+                                        + 목표 예산 설정
+                                    </button>
+                                )
                             )}
                         </div>
                     </div>
