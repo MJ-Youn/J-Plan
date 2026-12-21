@@ -54,12 +54,14 @@ interface TravelState {
     // Undo / Redo
     undoStack: DetailSnapshot[];
     redoStack: DetailSnapshot[];
+    cleanUndoDepth: number | null;
     undo: () => void;
     redo: () => void;
 
-    // 자동 저장 & 오프라인 동기화
+    // 자동 저장 & 오프라인 동기화 (사용자별 기본값: 수동 저장 false)
     autoSaveEnabled: boolean;
-    setAutoSaveEnabled: (val: boolean) => void;
+    initAutoSaveForUser: (userId?: string) => void;
+    setAutoSaveEnabled: (val: boolean, userId?: string) => void;
     pendingOfflineSyncCount: number;
     syncOfflineQueue: () => Promise<{ synced: number; failed: number }>;
 
@@ -121,20 +123,35 @@ function captureSnapshot(state: TravelState): DetailSnapshot {
     };
 }
 
-function pushUndo(state: TravelState): { undoStack: DetailSnapshot[]; redoStack: DetailSnapshot[] } {
+function pushUndo(state: TravelState): {
+    undoStack: DetailSnapshot[];
+    redoStack: DetailSnapshot[];
+    cleanUndoDepth: number | null;
+} {
+    let cleanDepth = state.cleanUndoDepth;
+    if (cleanDepth !== null && state.undoStack.length < cleanDepth) {
+        cleanDepth = null;
+    }
     const nextUndo = [...state.undoStack, captureSnapshot(state)];
     if (nextUndo.length > MAX_UNDO_HISTORY) {
         nextUndo.shift();
+        if (cleanDepth !== null) {
+            cleanDepth = cleanDepth > 0 ? cleanDepth - 1 : null;
+        }
     }
-    return { undoStack: nextUndo, redoStack: [] };
+    return { undoStack: nextUndo, redoStack: [], cleanUndoDepth: cleanDepth };
 }
 
-function readInitialAutoSave(): boolean {
+function getAutoSaveKey(userId?: string): string {
+    return userId ? `${AUTO_SAVE_STORAGE_KEY}_${userId}` : AUTO_SAVE_STORAGE_KEY;
+}
+
+function readInitialAutoSave(userId?: string): boolean {
     try {
-        const raw = localStorage.getItem(AUTO_SAVE_STORAGE_KEY);
-        return raw === null ? true : raw === 'true';
+        const raw = localStorage.getItem(getAutoSaveKey(userId));
+        return raw === null ? false : raw === 'true';
     } catch {
-        return true;
+        return false;
     }
 }
 
@@ -154,16 +171,21 @@ export const useTravelStore = create<TravelState>((set, get) => ({
     conflictState: null,
     undoStack: [],
     redoStack: [],
-    autoSaveEnabled: readInitialAutoSave(),
+    cleanUndoDepth: 0,
+    autoSaveEnabled: false,
     pendingOfflineSyncCount: typeof window !== 'undefined' ? getOfflineSyncQueue().length : 0,
 
     setHasUnsavedChanges: (val) => set({ hasUnsavedChanges: val }),
     clearShareContext: () => set({ activeShareContext: null }),
     clearConflict: () => set({ conflictState: null }),
 
-    setAutoSaveEnabled: (val) => {
+    initAutoSaveForUser: (userId) => {
+        set({ autoSaveEnabled: readInitialAutoSave(userId) });
+    },
+
+    setAutoSaveEnabled: (val, userId) => {
         try {
-            localStorage.setItem(AUTO_SAVE_STORAGE_KEY, String(val));
+            localStorage.setItem(getAutoSaveKey(userId), String(val));
         } catch {
             // ignore storage errors
         }
@@ -176,11 +198,12 @@ export const useTravelStore = create<TravelState>((set, get) => ({
         const previous = state.undoStack[state.undoStack.length - 1];
         const nextUndo = state.undoStack.slice(0, -1);
         const nextRedo = [...state.redoStack, captureSnapshot(state)];
+        const isClean = state.cleanUndoDepth !== null && nextUndo.length === state.cleanUndoDepth;
         set({
             ...previous,
             undoStack: nextUndo,
             redoStack: nextRedo,
-            hasUnsavedChanges: true,
+            hasUnsavedChanges: !isClean,
         });
     },
 
@@ -190,11 +213,12 @@ export const useTravelStore = create<TravelState>((set, get) => ({
         const next = state.redoStack[state.redoStack.length - 1];
         const nextRedo = state.redoStack.slice(0, -1);
         const nextUndo = [...state.undoStack, captureSnapshot(state)];
+        const isClean = state.cleanUndoDepth !== null && nextUndo.length === state.cleanUndoDepth;
         set({
             ...next,
             undoStack: nextUndo,
             redoStack: nextRedo,
-            hasUnsavedChanges: true,
+            hasUnsavedChanges: !isClean,
         });
     },
 
@@ -229,6 +253,7 @@ export const useTravelStore = create<TravelState>((set, get) => ({
                 conflictState: null,
                 undoStack: [],
                 redoStack: [],
+                cleanUndoDepth: 0,
                 isLoading: false,
             };
         });
@@ -246,7 +271,7 @@ export const useTravelStore = create<TravelState>((set, get) => ({
         }
 
         try {
-            const res = await fetch('/api/data/travels');
+            const res = await fetch('/api/data/travels', { cache: 'no-store' });
             if (res.ok) {
                 const data = await res.json();
                 set({ travels: data.travels });
@@ -262,7 +287,7 @@ export const useTravelStore = create<TravelState>((set, get) => ({
      * 특정 여행의 상세 정보(일정, 숙소)를 조회합니다.
      */
     fetchTravelDetail: async (id, ownerId) => {
-        set({ isLoading: true, activeShareContext: null, conflictState: null, undoStack: [], redoStack: [] });
+        set({ isLoading: true, activeShareContext: null, conflictState: null, undoStack: [], redoStack: [], cleanUndoDepth: 0 });
         if (import.meta.env.DEV) {
             const saved = localStorage.getItem(getLocalDetailKey(id));
             if (saved) {
@@ -648,6 +673,7 @@ export const useTravelStore = create<TravelState>((set, get) => ({
                 lastUpdatedAt: savedPayload.updatedAt || null,
                 lastUpdatedBy: savedPayload.updatedBy || null,
                 conflictState: null,
+                cleanUndoDepth: state.undoStack.length,
             });
             return true;
         }
@@ -685,14 +711,15 @@ export const useTravelStore = create<TravelState>((set, get) => ({
             if (res.ok) {
                 removeOfflineSync(travelId);
                 const resJson = await res.json();
-                set({
+                set((prev) => ({
                     hasUnsavedChanges: false,
                     currentRevision: resJson.data?.revision ?? state.currentRevision + 1,
                     lastUpdatedAt: resJson.data?.updatedAt ?? new Date().toISOString(),
                     lastUpdatedBy: resJson.data?.updatedBy ?? state.lastUpdatedBy,
                     conflictState: null,
+                    cleanUndoDepth: prev.undoStack.length,
                     pendingOfflineSyncCount: getOfflineSyncQueue().length,
-                });
+                }));
                 return true;
             } else {
                 const errJson = await res.json().catch(() => ({}));
@@ -715,7 +742,7 @@ export const useTravelStore = create<TravelState>((set, get) => ({
             const travels = [...get().travels.filter((t) => t.id !== data.travel.id), data.travel];
             localStorage.setItem(LOCAL_STORAGE_KEY_TRAVELS, JSON.stringify(travels));
             localStorage.setItem(getLocalDetailKey(data.travel.id), JSON.stringify({ ...data, revision: 1 }));
-            await get().fetchTravels();
+            set({ travels });
             return;
         }
 
@@ -732,7 +759,10 @@ export const useTravelStore = create<TravelState>((set, get) => ({
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data),
                 });
-                await get().fetchTravels();
+                // R2 index.json 반영 지연/캐시와 무관하게 즉시 스토어에 반영
+                set((state) => ({
+                    travels: [...state.travels.filter((t) => t.id !== data.travel.id), data.travel],
+                }));
             }
         } catch (error) {
             console.error('[TravelStore] importTravel failed:', error);

@@ -26,7 +26,7 @@ const SEEN_VERSION_KEY = 'jplan_seen_version';
 const MainLayout: React.FC = () => {
     const { theme, toggleTheme } = useThemeStore();
     const { user, isLoading, logout } = useAuthStore();
-    const { pendingOfflineSyncCount, syncOfflineQueue } = useTravelStore();
+    const { pendingOfflineSyncCount, syncOfflineQueue, initAutoSaveForUser } = useTravelStore();
     const { isOffline, canInstall, isIosInstallable, hasUpdate, installApp, applyUpdate } = usePwa();
     const [showIosGuide, setShowIosGuide] = useState(false);
     const [notice, setNotice] = useState<SystemNotice | null>(null);
@@ -42,6 +42,10 @@ const MainLayout: React.FC = () => {
             return false;
         }
     });
+
+    useEffect(() => {
+        initAutoSaveForUser(user?.id);
+    }, [user?.id, initAutoSaveForUser]);
 
     useEffect(() => {
         document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -148,14 +152,16 @@ const MainLayout: React.FC = () => {
 
                         {!isLoading && user ? (
                             <div className="flex items-center space-x-3">
-                                <Link
-                                    to="/admin"
-                                    className="p-2 text-gray-500 hover:text-amber-600 transition-colors"
-                                    title="관리자 대시보드"
-                                    aria-label="Admin Dashboard"
-                                >
-                                    <Shield size={18} />
-                                </Link>
+                                {user.isAdmin && (
+                                    <Link
+                                        to="/admin"
+                                        className="p-2 text-gray-500 hover:text-amber-600 transition-colors"
+                                        title="관리자 대시보드"
+                                        aria-label="Admin Dashboard"
+                                    >
+                                        <Shield size={18} />
+                                    </Link>
+                                )}
                                 <img
                                     src={user.avatar_url}
                                     alt={user.name}

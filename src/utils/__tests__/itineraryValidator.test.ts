@@ -79,4 +79,37 @@ describe('itineraryValidator', () => {
         expect(warnings['1']).toBeDefined();
         expect(warnings['1'].type).toBe('tight_transition');
     });
+
+    it('skips tight_transition warning for FLIGHT itineraries due to timezone differences', () => {
+        const items: Itinerary[] = [
+            {
+                id: '1',
+                travelId: 't1',
+                type: '이동',
+                transportMode: 'FLIGHT',
+                dayIndex: 1,
+                time: '08:45',
+                endTime: '10:30',
+                address: 'ICN',
+                arrivalAddress: 'TPE',
+                duration: '2시간 45분',
+                content: '인천 -> 타오위안',
+                description: '',
+            },
+            {
+                id: '2',
+                travelId: 't1',
+                type: '관광',
+                dayIndex: 1,
+                time: '11:00',
+                endTime: '12:00',
+                address: 'Taipei',
+                content: '입국',
+                description: '',
+            },
+        ];
+
+        const warnings = detectScheduleConflicts(items);
+        expect(warnings['1']).toBeUndefined();
+    });
 });

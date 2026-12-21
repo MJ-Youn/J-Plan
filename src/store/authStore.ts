@@ -8,6 +8,7 @@ export interface User {
     email: string;
     name: string;
     avatar_url: string;
+    isAdmin?: boolean;
 }
 
 /**
@@ -29,6 +30,7 @@ export const MOCK_USER: User = {
     email: 'mjyune@ymtech.co.kr',
     name: '윤명준 (Local Dev)',
     avatar_url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=MJ',
+    isAdmin: true,
 };
 
 /**

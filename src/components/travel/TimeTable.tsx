@@ -6,6 +6,7 @@ import { getTransportInfo, getTypeEmoji } from '../../types/travel';
 import { buildNavigationLinks } from '../../utils/navigationLinks';
 import { formatItineraryCostBadge, getItineraryCosts } from '../../utils/expenseService';
 import { detectScheduleConflicts } from '../../utils/itineraryValidator';
+import { Tooltip } from '../common/Tooltip';
 /**
  * 시간대별 일정을 표시하는 타임테이블 컴포넌트입니다.
  *
@@ -409,7 +410,7 @@ const TimeTable: React.FC<Props> = ({ itineraries, selectedDay, isMapExpanded, t
                 <div
                     key={p.event.id}
                     id={`itinerary-${p.event.id}`}
-                    className={`itinerary-event absolute p-2 shadow-sm hover:shadow-md transition-all cursor-pointer group rounded-none border-t border-b border-r ${isShortEvent ? 'overflow-hidden' : 'overflow-y-auto scrollbar-thin'} ${
+                    className={`itinerary-event absolute ${isShortEvent ? 'px-2 py-1' : 'p-2'} shadow-sm hover:shadow-md transition-all cursor-pointer group rounded-none border-t border-b border-r overflow-hidden ${
                         isSelected ? 'border-amber-500 ring-2 ring-amber-500 z-20 bg-amber-50 dark:bg-amber-900/30' : 'border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 hover:z-10'
                     } ${resizeInfo?.id === p.event.id || moveInfo?.id === p.event.id ? 'z-30 opacity-90 shadow-xl border-amber-400' : ''} ${dragOverId === p.event.id ? 'ring-4 ring-blue-400 z-30' : ''}`}
                     style={{
@@ -450,17 +451,22 @@ const TimeTable: React.FC<Props> = ({ itineraries, selectedDay, isMapExpanded, t
                         </>
                     )}
 
-                    <div className="flex justify-between items-start mb-1 gap-2">
-                        <div className="flex items-center space-x-1 flex-wrap">
+                    <div className={`flex justify-between items-center ${isShortEvent ? 'gap-1.5' : 'items-start mb-1 gap-2'}`}>
+                        <div className={`flex items-center space-x-1 ${isShortEvent ? 'min-w-0 flex-1 overflow-hidden' : 'flex-wrap'}`}>
                             <span className="px-1.5 py-0.5 text-[10px] sm:text-xs rounded bg-amber-100 text-amber-700 dark:bg-zinc-700 dark:text-zinc-300 font-medium shrink-0">
                                 {getTypeEmoji(p.event.type, p.event.transportMode)} {p.event.type}
                             </span>
-                            {colId === 'all' && maxCol > 0 && <span className="text-[10px] text-gray-500 bg-gray-100 dark:bg-zinc-700 px-1 rounded">{p.event.dayIndex}일차</span>}
+                            {colId === 'all' && maxCol > 0 && <span className="text-[10px] text-gray-500 bg-gray-100 dark:bg-zinc-700 px-1 rounded shrink-0">{p.event.dayIndex}일차</span>}
+                            {isShortEvent && (
+                                <h4 className="font-bold text-[11px] sm:text-xs leading-tight truncate min-w-0">
+                                    {p.event.content}
+                                </h4>
+                            )}
                             {(() => {
                                 const costBadge = formatItineraryCostBadge(getItineraryCosts(p.event));
                                 if (!costBadge) return null;
                                 return (
-                                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded">
+                                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded shrink-0">
                                         💰 {costBadge}
                                     </span>
                                 );
@@ -469,13 +475,12 @@ const TimeTable: React.FC<Props> = ({ itineraries, selectedDay, isMapExpanded, t
                                 const warning = scheduleWarnings[p.event.id];
                                 if (!warning) return null;
                                 return (
-                                    <span
-                                        title={warning.message}
-                                        className="inline-flex items-center gap-0.5 text-[10px] font-bold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800/60 px-1.5 py-0.5 rounded"
-                                    >
-                                        <AlertTriangle size={10} />
-                                        {warning.type === 'overlap' ? '시간 겹침' : '이동시간 부족'}
-                                    </span>
+                                    <Tooltip content={warning.message}>
+                                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800/60 px-1.5 py-0.5 rounded cursor-help shrink-0">
+                                            <AlertTriangle size={10} />
+                                            {warning.type === 'overlap' ? '시간 겹침' : '이동시간 부족'}
+                                        </span>
+                                    </Tooltip>
                                 );
                             })()}
                         </div>
@@ -522,61 +527,61 @@ const TimeTable: React.FC<Props> = ({ itineraries, selectedDay, isMapExpanded, t
                         </div>
                     </div>
 
-                    <h4 className={`font-bold sm:text-sm leading-tight mb-1 ${isShortEvent ? 'text-[11px] truncate' : 'text-xs'}`}>{p.event.content}</h4>
-
                     {!isShortEvent && (
-                        <div className="text-[10px] text-gray-500 flex items-center space-x-1 mb-1">
-                            <span>
-                                {formatTime(start)} - {formatTime(end)}
-                            </span>
-                            {p.event.type === '이동' && (p.event.duration || p.event.distance) && (
-                                <span className="text-blue-500 dark:text-blue-400 font-medium ml-1">
-                                    ({p.event.duration ? formatDurationToKorean(p.event.duration) : ''}
-                                    {p.event.duration && p.event.distance ? ' / ' : ''}
-                                    {p.event.distance})
+                        <>
+                            <h4 className="font-bold text-xs sm:text-sm leading-tight mb-1 truncate">{p.event.content}</h4>
+
+                            <div className="text-[10px] text-gray-500 flex items-center space-x-1 mb-1">
+                                <span>
+                                    {formatTime(start)} - {formatTime(end)}
                                 </span>
+                                {p.event.type === '이동' && (p.event.duration || p.event.distance) && (
+                                    <span className="text-blue-500 dark:text-blue-400 font-medium ml-1">
+                                        ({p.event.duration ? formatDurationToKorean(p.event.duration) : ''}
+                                        {p.event.duration && p.event.distance ? ' / ' : ''}
+                                        {p.event.distance})
+                                    </span>
+                                )}
+                            </div>
+
+                            {p.event.address && (
+                                <div className="text-[10px] sm:text-xs text-gray-500 flex items-start gap-1">
+                                    <MapIcon
+                                        size={10}
+                                        className="shrink-0 mt-0.5"
+                                    />
+                                    <span className="line-clamp-2 break-all">
+                                        {p.event.address}
+                                        {p.event.type === '이동' && p.event.arrivalAddress && (
+                                            <>
+                                                <ArrowRight
+                                                    size={8}
+                                                    className="inline shrink-0 mx-1"
+                                                />
+                                                {p.event.arrivalAddress}
+                                                {(p.event.duration || p.event.distance) && (
+                                                    <span className="ml-2 text-blue-600 dark:text-blue-400 font-bold text-[10px] sm:text-xs whitespace-nowrap">
+                                                        ({getTransportInfo(p.event.transportMode).emoji} {p.event.duration ? formatDurationToKorean(p.event.duration) : ''}
+                                                        {p.event.duration && p.event.distance ? ' · ' : ''}
+                                                        {p.event.distance})
+                                                    </span>
+                                                )}
+                                            </>
+                                        )}
+                                    </span>
+                                </div>
                             )}
-                        </div>
-                    )}
 
-                    <div className={`text-[10px] sm:text-xs text-gray-500 flex items-start gap-1 ${isShortEvent ? 'truncate' : ''}`}>
-                        {p.event.address && (
-                            <>
-                                <MapIcon
-                                    size={10}
-                                    className="shrink-0 mt-0.5"
-                                />
-                                <span className={isShortEvent ? 'truncate' : 'break-all'}>
-                                    {p.event.address}
-                                    {p.event.type === '이동' && p.event.arrivalAddress && (
-                                        <>
-                                            <ArrowRight
-                                                size={8}
-                                                className="inline shrink-0 mx-1"
-                                            />
-                                            {p.event.arrivalAddress}
-                                            {(p.event.duration || p.event.distance) && (
-                                                <span className="ml-2 text-blue-600 dark:text-blue-400 font-bold text-[10px] sm:text-xs whitespace-nowrap">
-                                                    ({getTransportInfo(p.event.transportMode).emoji} {p.event.duration ? formatDurationToKorean(p.event.duration) : ''}
-                                                    {p.event.duration && p.event.distance ? ' · ' : ''}
-                                                    {p.event.distance})
-                                                </span>
-                                            )}
-                                        </>
-                                    )}
-                                </span>
-                            </>
-                        )}
-                    </div>
-
-                    {!isShortEvent && p.event.description && (
-                        <div className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-start gap-1 line-clamp-2">
-                            <AlignLeft
-                                size={10}
-                                className="shrink-0 mt-0.5"
-                            />
-                            <span className="break-all whitespace-pre-wrap leading-tight">{p.event.description}</span>
-                        </div>
+                            {p.event.description && (
+                                <div className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-start gap-1">
+                                    <AlignLeft
+                                        size={10}
+                                        className="shrink-0 mt-0.5"
+                                    />
+                                    <span className="line-clamp-2 break-all leading-tight">{p.event.description}</span>
+                                </div>
+                            )}
+                        </>
                     )}
                 </div>
             );
