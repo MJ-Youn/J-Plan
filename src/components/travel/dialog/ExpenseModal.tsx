@@ -493,19 +493,27 @@ const ExpenseModalContent: React.FC<ExpenseModalProps> = ({ onClose, travel, can
                             const allRatesTooltip = (
                                 <div className="space-y-1">
                                     <div className="font-bold">
-                                        {isFromDbRate ? 'DB에 저장된 당시 환율입니다.' : isLiveRate ? 'Frankfurter 실시간 환율 기준입니다.' : '기본 환율(오프라인/폴백) 기준입니다.'}
+                                        {isFromDbRate
+                                            ? 'DB에 저장된 당시 환율입니다 (출처: ExchangeRate-API).'
+                                            : isLiveRate
+                                              ? 'ExchangeRate-API (open.er-api.com) 실시간 환율 기준입니다.'
+                                              : '기본 환율(오프라인/폴백) 기준입니다.'}
                                     </div>
                                     <div>
                                         {(foreignCurrencies.length > 0 ? foreignCurrencies : [primaryCur])
                                             .map((c) => formatRateUnit(c))
                                             .join(' · ')}
                                     </div>
+                                    <div className="text-[10px] text-amber-300">클릭하면 새 탭에서 실시간 환율을 확인할 수 있습니다.</div>
                                 </div>
                             );
                             return (
-                                <Tooltip content={allRatesTooltip}>
-                                    <span
-                                        className={`text-[10px] px-2 py-0.5 rounded-full border flex items-center gap-1 cursor-help ${
+                                <Tooltip content={allRatesTooltip} stopPropagationOnTap={false}>
+                                    <a
+                                        href={`https://www.google.com/finance/quote/${primaryCur}-KRW`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={`text-[10px] px-2 py-0.5 rounded-full border flex items-center gap-1 hover:underline ${
                                             isFromDbRate
                                                 ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300'
                                                 : 'bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-gray-300'
@@ -521,7 +529,7 @@ const ExpenseModalContent: React.FC<ExpenseModalProps> = ({ onClose, travel, can
                                             : isLiveRate
                                               ? `실시간 환율 (${rateSummary})`
                                               : `기본 환율 (${rateSummary})`}
-                                    </span>
+                                    </a>
                                 </Tooltip>
                             );
                         })()}
