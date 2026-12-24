@@ -9,6 +9,17 @@ export const GITHUB_REPO_URL = 'https://github.com/MJ-Youn/J-Plan';
 
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
     {
+        version: '2.2.1',
+        date: '2026-12-24',
+        title: '보안 강화 패치',
+        highlights: [
+            '인증·암호화 시크릿 Fail-Closed 처리 및 HS256 JWT 검증 강화',
+            'OAuth state CSRF 검증 및 HTTPS 환경 쿠키 Secure 속성 강제 적용',
+            '서류 외부 링크 URL 스킴 검증, 공유 접근 단기 서명 쿠키 도입 및 프록시 파라미터/출처 검증 강화',
+            '전역 보안 응답 헤더(_headers) 추가 및 비인증 헬스체크 응답 최소화',
+        ],
+    },
+    {
         version: '2.2.0',
         date: '2026-12-24',
         title: '공휴일 로고 박물관 & 이스터에그 에디션',

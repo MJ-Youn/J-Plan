@@ -202,6 +202,18 @@ j-plan/
 
 ---
 
+## 🔐 보안 적용 개요
+
+J-Plan은 사용자 데이터와 업로드 서류를 보호하기 위해 다음과 같은 보안 원칙을 적용하고 있습니다.
+
+- **인증 & 세션**: Google OAuth 2.0(CSRF `state` nonce 검증 포함) 및 `HS256` 서명 JWT(`HttpOnly`, `SameSite=Lax`, HTTPS `Secure` 쿠키)
+- **시크릿 & 권한 관리**: 환경변수 미설정 시 기본값 폴백 없이 차단(Fail-Closed)하며, 관리자 기능은 허용 목록 기반으로 인가 검증
+- **서류 암호화 & 파일 보안**: 업로드 파일 AES-256-GCM 암호화 저장(비공개 R2), 응답 시 `CSP: default-src 'none'`, `nosniff`, `private, no-store` 적용
+- **입력 · 요청 검증**: D1 파라미터 바인딩(SQL 인젝션 방어), 외부 링크 `http(s)` 스킴 검증, 동일 출처(`Origin`) 및 좌표/ID 형식 검증
+- **봇 방지 & 보안 헤더**: Cloudflare Turnstile 기반 접근 보호(비로그인 공유 열람 시 단기 서명 쿠키 발급) 및 전역 보안 응답 헤더(`_headers`) 적용
+
+---
+
 ## 👤 Author
 
 **윤명준 (MJ Yun)**  

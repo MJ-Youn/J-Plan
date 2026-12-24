@@ -5,6 +5,13 @@ import {
     verifyOptionalUser,
     verifyTurnstileToken,
 } from '../_utils/shareDb';
+import {
+    buildCookieHeader,
+    isSecureRequest,
+    SHARE_ACCESS_COOKIE_NAME,
+    signShareAccessToken,
+    verifyShareAccessCookie,
+} from '../_utils/security';
 
 /**
  * 공유 링크(UUID 토큰 또는 레거시 Base64 토큰)로부터 소유자·여행·권한 정보를 해석합니다.
@@ -77,14 +84,19 @@ export async function onRequestGet(context: any) {
     // 1. 로그인 사용자 확인 (이미 로그인된 경우 단발성 Turnstile 재검증 생략 가능)
     const user = await verifyOptionalUser(request, env);
 
-    // 2. 비로그인 접근이면서 리비전 폴링/파일 요청이 아닌 경우 Turnstile 검증 수행
-    if (!user && mode !== 'revision' && mode !== 'files' && mode !== 'file') {
-        const turnstileCheck = await verifyTurnstileToken(cfToken, env, request.headers.get('CF-Connecting-IP') || '');
-        if (!turnstileCheck.ok) {
-            return new Response(JSON.stringify({ error: turnstileCheck.error }), {
-                status: turnstileCheck.status || 403,
-                headers: { 'Content-Type': 'application/json' },
-            });
+    // 2. 비로그인 접근 시 Turnstile 검증 또는 단기 공유 접근 쿠키 확인 (mode=revision 경량 폴링만 예외)
+    let issueShareCookie = false;
+    if (!user && mode !== 'revision') {
+        const hasShareCookie = await verifyShareAccessCookie(request, shareId, env);
+        if (!hasShareCookie) {
+            const turnstileCheck = await verifyTurnstileToken(cfToken, env, request.headers.get('CF-Connecting-IP') || '');
+            if (!turnstileCheck.ok) {
+                return new Response(JSON.stringify({ error: turnstileCheck.error }), {
+                    status: turnstileCheck.status || 403,
+                    headers: { 'Content-Type': 'application/json' },
+                });
+            }
+            issueShareCookie = true;
         }
     }
 
@@ -237,6 +249,27 @@ export async function onRequestGet(context: any) {
         });
     }
 
+    const responseHeaders = new Headers({ 'Content-Type': 'application/json' });
+    if (shareRecord.isLegacy) {
+        responseHeaders.set('X-Share-Token-Deprecated', 'true');
+    }
+    if (issueShareCookie) {
+        try {
+            const shareToken = await signShareAccessToken(shareId, env);
+            responseHeaders.append(
+                'Set-Cookie',
+                buildCookieHeader(SHARE_ACCESS_COOKIE_NAME, shareToken, {
+                    maxAge: 2 * 60 * 60,
+                    secure: isSecureRequest(request),
+                    httpOnly: true,
+                    sameSite: 'Lax',
+                }),
+            );
+        } catch {
+            // JWT_SECRET 미설정 환경에서는 쿠키 발급을 생략
+        }
+    }
+
     return new Response(
         JSON.stringify({
             ...travelData,
@@ -245,7 +278,7 @@ export async function onRequestGet(context: any) {
             ownerId: shareRecord.ownerId,
             isOwner: user ? user.sub === shareRecord.ownerId : false,
         }),
-        { headers: { 'Content-Type': 'application/json' } },
+        { headers: responseHeaders },
     );
 }
 

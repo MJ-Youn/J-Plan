@@ -86,12 +86,19 @@ export async function onRequestPost(context: any) {
         return new Response(JSON.stringify({ error: 'Storage binding missing' }), { status: 500 });
     }
 
-    const newTravel = await request.json();
+    const newTravel = (await request.json()) as Record<string, unknown>;
+    const travelId = typeof newTravel?.id === 'string' ? newTravel.id.trim() : '';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(travelId)) {
+        return new Response(JSON.stringify({ error: '유효하지 않은 여행 ID 형식입니다.' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' },
+        });
+    }
     const key = `users/${userId}/index.json`;
 
     // 1. 기존 목록 조회
     const object = await bucket.get(key);
-    let travels = [];
+    let travels: unknown[] = [];
     if (object) {
         travels = await object.json();
     }
@@ -103,7 +110,7 @@ export async function onRequestPost(context: any) {
     await bucket.put(key, JSON.stringify(travels));
 
     // 4. 상세 데이터 초기 파일 생성
-    const detailKey = `users/${userId}/travels/${newTravel.id}.json`;
+    const detailKey = `users/${userId}/travels/${travelId}.json`;
     const initialData = {
         version: '1.0',
         revision: 1,

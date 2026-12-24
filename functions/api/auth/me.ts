@@ -1,21 +1,23 @@
-import { jwtVerify } from 'jose';
 import { isAdminUser, type AdminContextUser } from '../_utils/adminAuth';
+import { AUTH_COOKIE_NAME, getCookieValue, getJwtSecretBytes, verifyHs256Jwt } from '../_utils/security';
 
 export async function onRequestGet(context: any) {
     const { request, env } = context;
-    const cookieHeader = request.headers.get('Cookie');
+    const token = getCookieValue(request, AUTH_COOKIE_NAME);
 
-    if (!cookieHeader || !cookieHeader.includes('auth_token=')) {
+    if (!token) {
         return new Response(JSON.stringify({ user: null }), { status: 401 });
     }
 
-    const token = cookieHeader.split('auth_token=')[1].split(';')[0];
+    try {
+        getJwtSecretBytes(env);
+    } catch {
+        return new Response(JSON.stringify({ error: 'Server security configuration missing' }), { status: 500 });
+    }
 
     try {
-        const secret = new TextEncoder().encode(env.JWT_SECRET || 'default_secret_key_for_dev');
-        const { payload } = await jwtVerify(token, secret);
+        const payload = await verifyHs256Jwt(token, env);
 
-        // DB에서 최신 사용자 정보 조회 (옵션, 현재는 JWT payload 신뢰)
         const db = env.DB;
         const { results } = await db.prepare('SELECT * FROM users WHERE id = ?').bind(payload.sub).all();
 

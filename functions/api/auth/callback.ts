@@ -1,17 +1,51 @@
 import { SignJWT } from 'jose';
 import { sanitizeInternalRedirect } from '../_utils/shareDb';
+import {
+    AUTH_COOKIE_NAME,
+    buildCookieHeader,
+    getCookieValue,
+    getJwtSecretBytes,
+    isSecureRequest,
+    OAUTH_STATE_COOKIE_NAME,
+    safeEqualStrings,
+} from '../_utils/security';
 
 /**
- * Google OAuth 콜백을 처리하고 JWT 쿠키를 발급한 뒤 원래 경로(또는 /travels)로 리다이렉트합니다.
+ * Google OAuth 콜백을 처리하고 CSRF state 검증 및 JWT 쿠키 발급 후 원래 경로로 리다이렉트합니다.
  */
 export async function onRequestGet(context: any) {
     const { request, env } = context;
     const url = new URL(request.url);
     const code = url.searchParams.get('code');
-    const redirectTarget = sanitizeInternalRedirect(url.searchParams.get('state'));
+    const rawState = url.searchParams.get('state');
+    const secure = isSecureRequest(request);
 
     if (!code) {
         return new Response('Missing code', { status: 400 });
+    }
+
+    // 0. OAuth state CSRF nonce 검증
+    const expectedNonce = getCookieValue(request, OAUTH_STATE_COOKIE_NAME);
+    if (!rawState || !expectedNonce) {
+        return new Response('Invalid OAuth state', { status: 403 });
+    }
+
+    let redirectTarget = '/travels';
+    try {
+        const parsed = JSON.parse(atob(rawState)) as { nonce?: string; redirect?: string };
+        if (!parsed.nonce || !safeEqualStrings(parsed.nonce, expectedNonce)) {
+            return new Response('OAuth state mismatch', { status: 403 });
+        }
+        redirectTarget = sanitizeInternalRedirect(parsed.redirect ?? null);
+    } catch {
+        return new Response('Malformed OAuth state', { status: 403 });
+    }
+
+    let secret: Uint8Array;
+    try {
+        secret = getJwtSecretBytes(env);
+    } catch {
+        return new Response('Server security configuration missing', { status: 500 });
     }
 
     const clientId = env.GOOGLE_CLIENT_ID;
@@ -63,7 +97,6 @@ export async function onRequestGet(context: any) {
         .run();
 
     // 4. JWT 토큰 생성
-    const secret = new TextEncoder().encode(env.JWT_SECRET || 'default_secret_key_for_dev');
     const jwt = await new SignJWT({
         sub: userData.id,
         email: userData.email,
@@ -75,10 +108,27 @@ export async function onRequestGet(context: any) {
         .setExpirationTime('7d')
         .sign(secret);
 
-    // 5. 쿠키 설정 및 대상 페이지로 리다이렉트
+    // 5. 인증 쿠키 설정 + OAuth state 쿠키 즉시 폐기 + 대상 페이지로 리다이렉트
     const headers = new Headers();
     headers.set('Location', redirectTarget);
-    headers.set('Set-Cookie', `auth_token=${jwt}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 24 * 60 * 60}`);
+    headers.append(
+        'Set-Cookie',
+        buildCookieHeader(AUTH_COOKIE_NAME, jwt, {
+            maxAge: 7 * 24 * 60 * 60,
+            secure,
+            httpOnly: true,
+            sameSite: 'Lax',
+        }),
+    );
+    headers.append(
+        'Set-Cookie',
+        buildCookieHeader(OAUTH_STATE_COOKIE_NAME, '', {
+            maxAge: 0,
+            secure,
+            httpOnly: true,
+            sameSite: 'Lax',
+        }),
+    );
 
     return new Response(null, {
         status: 302,

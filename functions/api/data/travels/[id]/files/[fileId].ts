@@ -1,4 +1,4 @@
-import { decryptDocumentBuffer } from '../../../../_utils/fileCrypto';
+import { decryptDocumentBuffer, validateSafeExternalUrl } from '../../../../_utils/fileCrypto';
 import { ensureShareTables, resolveTravelAccess } from '../../../../_utils/shareDb';
 
 /**
@@ -143,10 +143,17 @@ export async function onRequestPatch(context: any) {
               ? body.memo.trim() || null
               : row.memo;
 
-    const nextExternalUrl =
-        row.storage_type === 'link' && typeof body.externalUrl === 'string' && body.externalUrl.trim()
-            ? body.externalUrl.trim()
-            : row.external_url;
+    let nextExternalUrl = row.external_url;
+    if (row.storage_type === 'link' && typeof body.externalUrl === 'string' && body.externalUrl.trim()) {
+        const validated = validateSafeExternalUrl(body.externalUrl);
+        if (!validated) {
+            return new Response(JSON.stringify({ error: '유효한 http(s) 외부 링크만 등록할 수 있습니다.' }), {
+                status: 400,
+                headers: { 'Content-Type': 'application/json' },
+            });
+        }
+        nextExternalUrl = validated;
+    }
 
     await db
         .prepare(

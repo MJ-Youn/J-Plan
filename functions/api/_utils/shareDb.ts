@@ -1,4 +1,4 @@
-import { jwtVerify } from 'jose';
+import { AUTH_COOKIE_NAME, getCookieValue, verifyHs256Jwt } from './security';
 
 /**
  * 인증된 JWT 페이로드 사용자 타입
@@ -135,19 +135,7 @@ export async function resolveTravelAccess(params: {
  * @returns 추출된 JWT 문자열 또는 null
  */
 export function extractAuthToken(request: Request): string | null {
-    const cookieHeader = request.headers.get('Cookie');
-    if (!cookieHeader) {
-        return null;
-    }
-
-    const cookies = cookieHeader.split(';');
-    for (const part of cookies) {
-        const trimmed = part.trim();
-        if (trimmed.startsWith('auth_token=')) {
-            return trimmed.slice('auth_token='.length);
-        }
-    }
-    return null;
+    return getCookieValue(request, AUTH_COOKIE_NAME);
 }
 
 /**
@@ -164,8 +152,7 @@ export async function verifyOptionalUser(request: Request, env: any): Promise<Au
     }
 
     try {
-        const secret = new TextEncoder().encode(env.JWT_SECRET || 'default_secret_key_for_dev');
-        const { payload } = await jwtVerify(token, secret);
+        const payload = await verifyHs256Jwt(token, env);
         if (!payload.sub) {
             return null;
         }

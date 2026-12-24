@@ -20,8 +20,14 @@ export const ALLOWED_DOCUMENT_MIME_TYPES = new Set([
  * 환경 변수 키로부터 AES-256-GCM CryptoKey를 파생합니다.
  */
 async function deriveAesKey(env: any): Promise<CryptoKey> {
-    const rawSecret = env.FILE_ENCRYPTION_KEY || env.JWT_SECRET || 'default_secret_key_for_dev';
-    const secretBytes = new TextEncoder().encode(String(rawSecret));
+    const rawSecret =
+        (typeof env.FILE_ENCRYPTION_KEY === 'string' && env.FILE_ENCRYPTION_KEY.trim()) ||
+        (typeof env.JWT_SECRET === 'string' && env.JWT_SECRET.trim()) ||
+        '';
+    if (!rawSecret) {
+        throw new Error('FILE_ENCRYPTION_KEY or JWT_SECRET environment variable is required');
+    }
+    const secretBytes = new TextEncoder().encode(rawSecret);
     const hashBuffer = await crypto.subtle.digest('SHA-256', secretBytes);
 
     return crypto.subtle.importKey(

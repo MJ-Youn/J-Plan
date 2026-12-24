@@ -1,4 +1,4 @@
-import { jwtVerify } from 'jose';
+import { AUTH_COOKIE_NAME, getCookieValue, isSameOriginIfPresent, verifyHs256Jwt } from './_utils/security';
 
 interface FeedbackContext {
     request: Request;
@@ -34,15 +34,20 @@ export async function onRequestPost(context: FeedbackContext) {
         return new Response(JSON.stringify({ error: 'Database binding missing' }), { status: 500 });
     }
 
+    if (!isSameOriginIfPresent(request)) {
+        return new Response(JSON.stringify({ error: '허용되지 않은 출처입니다.' }), {
+            status: 403,
+            headers: { 'Content-Type': 'application/json' },
+        });
+    }
+
     let userEmail: string | null = null;
     let userName: string | null = null;
 
-    const cookieHeader = request.headers.get('Cookie');
-    if (cookieHeader && cookieHeader.includes('auth_token=')) {
+    const token = getCookieValue(request, AUTH_COOKIE_NAME);
+    if (token) {
         try {
-            const token = cookieHeader.split('auth_token=')[1].split(';')[0];
-            const secret = new TextEncoder().encode(env.JWT_SECRET || 'default_secret_key_for_dev');
-            const { payload } = await jwtVerify(token, secret);
+            const payload = await verifyHs256Jwt(token, env as unknown as Record<string, unknown>);
             userEmail = typeof payload.email === 'string' ? payload.email : null;
             userName = typeof payload.name === 'string' ? payload.name : null;
         } catch {

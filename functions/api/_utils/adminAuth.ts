@@ -9,9 +9,8 @@ export interface AdminContextUser {
  */
 export function isAdminUser(user: AdminContextUser | undefined, env: Record<string, unknown>): boolean {
     if (!user?.email) return false;
-    const rawAdmins = typeof env.ADMIN_EMAILS === 'string' && env.ADMIN_EMAILS.trim()
-        ? env.ADMIN_EMAILS
-        : 'mjyune@ymtech.co.kr';
+    const rawAdmins = typeof env.ADMIN_EMAILS === 'string' ? env.ADMIN_EMAILS.trim() : '';
+    if (!rawAdmins) return false;
     const allowList = rawAdmins
         .split(',')
         .map((e) => e.trim().toLowerCase())

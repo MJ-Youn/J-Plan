@@ -1,4 +1,5 @@
 import { ensureErrorLogsTable } from './_utils/adminAuth';
+import { isSameOriginIfPresent } from './_utils/security';
 
 interface LogsContext {
     request: Request;
@@ -14,6 +15,10 @@ export async function onRequestPost(context: LogsContext) {
     const { request, env } = context;
     if (!env.DB) {
         return new Response(JSON.stringify({ ok: false }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+
+    if (!isSameOriginIfPresent(request)) {
+        return new Response(JSON.stringify({ ok: false }), { status: 403, headers: { 'Content-Type': 'application/json' } });
     }
 
     try {
