@@ -1,12 +1,17 @@
-import React, { useEffect, useState } from 'react';
-import { Outlet, Link } from 'react-router-dom';
-import { Sun, Moon, Map, LogOut, Download, WifiOff, RefreshCw, X, Shield, HelpCircle, MessageSquarePlus, Sparkles, Megaphone } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { Sun, Moon, LogOut, Download, WifiOff, RefreshCw, X, Shield, HelpCircle, MessageSquarePlus, Sparkles, Megaphone } from 'lucide-react';
 import { useThemeStore } from '../../store/themeStore';
 import { useAuthStore } from '../../store/authStore';
 import { useTravelStore } from '../../store/travelStore';
+import { useEasterEggStore } from '../../store/easterEggStore';
 import { usePwa } from '../../hooks/usePwa';
+import { useKonamiCode } from '../../hooks/useKonamiCode';
+import { getActiveHoliday } from '../../utils/holidays';
 import { GITHUB_REPO_URL } from '../../data/releaseNotes';
 import { FaqModal, FeedbackModal, PrivacyPolicyModal, ReleaseNotesModal } from '../common/ServiceModals';
+import HolidayLogo from '../common/HolidayLogo';
+import EasterEggLayer from '../common/EasterEggLayer';
 
 interface SystemNotice {
     id: string;
@@ -43,6 +48,100 @@ const MainLayout: React.FC = () => {
         }
     });
 
+    const navigate = useNavigate();
+    const {
+        previewHolidayId,
+        showToast,
+        triggerPlaneTakeoff,
+        triggerRainbow,
+        openRetroBoard,
+    } = useEasterEggStore();
+
+    const logoTapRef = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
+    const themeTapRef = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
+    const logoPressTimerRef = useRef<number | null>(null);
+    const versionPressTimerRef = useRef<number | null>(null);
+    const versionLongPressedRef = useRef(false);
+
+    useKonamiCode(() => {
+        openRetroBoard();
+    });
+
+    const activeHoliday = getActiveHoliday();
+
+    const handlePlaneEasterEggTap = () => {
+        const now = Date.now();
+        if (now - logoTapRef.current.last > 1800) {
+            logoTapRef.current.count = 0;
+        }
+        logoTapRef.current.last = now;
+        logoTapRef.current.count += 1;
+
+        if (logoTapRef.current.count >= 5) {
+            logoTapRef.current.count = 0;
+            triggerPlaneTakeoff();
+            showToast({
+                emoji: '✈️',
+                title: '이륙 준비 완료! 다음 여행 떠나볼까요?',
+                message: activeHoliday?.theme.greeting || '숨겨진 로고 박물관도 구경해 보세요.',
+                actionLabel: '로고 박물관 보기 →',
+                actionPath: '/logos',
+                durationMs: 5200,
+            });
+        }
+    };
+
+    const handleLogoPointerDown = () => {
+        if (logoPressTimerRef.current) window.clearTimeout(logoPressTimerRef.current);
+        logoPressTimerRef.current = window.setTimeout(() => {
+            openRetroBoard();
+        }, 1200);
+    };
+
+    const handleLogoPointerCancel = () => {
+        if (logoPressTimerRef.current) {
+            window.clearTimeout(logoPressTimerRef.current);
+            logoPressTimerRef.current = null;
+        }
+    };
+
+    const handleVersionPointerDown = () => {
+        versionLongPressedRef.current = false;
+        if (versionPressTimerRef.current) window.clearTimeout(versionPressTimerRef.current);
+        versionPressTimerRef.current = window.setTimeout(() => {
+            versionLongPressedRef.current = true;
+            navigate('/logos');
+        }, 600);
+    };
+
+    const handleVersionPointerCancel = () => {
+        if (versionPressTimerRef.current) {
+            window.clearTimeout(versionPressTimerRef.current);
+            versionPressTimerRef.current = null;
+        }
+    };
+
+    const handleThemeToggleClick = () => {
+        toggleTheme();
+        const now = Date.now();
+        if (now - themeTapRef.current.last > 2000) {
+            themeTapRef.current.count = 0;
+        }
+        themeTapRef.current.last = now;
+        themeTapRef.current.count += 1;
+
+        if (themeTapRef.current.count >= 5) {
+            themeTapRef.current.count = 0;
+            triggerRainbow();
+            showToast({
+                emoji: '🌈',
+                title: '눈 건강을 위해 잠시 멈춰주세요!',
+                message: '낮과 밤을 너무 빠르게 넘나드셨어요. 잠깐 무지개 보고 가실게요~',
+                durationMs: 3600,
+            });
+        }
+    };
+
     useEffect(() => {
         initAutoSaveForUser(user?.id);
     }, [user?.id, initAutoSaveForUser]);
@@ -70,6 +169,10 @@ const MainLayout: React.FC = () => {
     }, []);
 
     const handleOpenReleaseNotes = () => {
+        if (versionLongPressedRef.current) {
+            versionLongPressedRef.current = false;
+            return;
+        }
         setIsReleaseOpen(true);
         setHasUnseenRelease(false);
         try {
@@ -101,10 +204,20 @@ const MainLayout: React.FC = () => {
                     <div className="flex items-center space-x-2">
                         <Link
                             to="/"
-                            className="flex items-center space-x-2 text-amber-600 dark:text-amber-500"
+                            onClick={handlePlaneEasterEggTap}
+                            onPointerDown={handleLogoPointerDown}
+                            onPointerUp={handleLogoPointerCancel}
+                            onPointerLeave={handleLogoPointerCancel}
+                            onPointerCancel={handleLogoPointerCancel}
+                            className="flex items-center touch-manipulation select-none"
+                            title={activeHoliday ? `${activeHoliday.theme.name} · ${activeHoliday.theme.greeting}` : 'J-Plan'}
                         >
-                            <Map size={28} />
-                            <span className="font-bold text-xl tracking-tight">J-Plan</span>
+                            <HolidayLogo
+                                holidayId={previewHolidayId ?? undefined}
+                                showBadge
+                                showDday
+                                size={28}
+                            />
                         </Link>
                     </div>
 
@@ -143,8 +256,8 @@ const MainLayout: React.FC = () => {
                         )}
 
                         <button
-                            onClick={toggleTheme}
-                            className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                            onClick={handleThemeToggleClick}
+                            className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors touch-manipulation select-none"
                             aria-label="Toggle Theme"
                         >
                             {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
@@ -257,12 +370,22 @@ const MainLayout: React.FC = () => {
             <footer className="shrink-0 border-t border-gray-200 dark:border-gray-800 py-2 px-4 sm:px-6 print:hidden">
                 <div className="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
                     <div className="flex items-center gap-2">
-                        <span>© 2026 J-Plan.</span>
+                        <button
+                            type="button"
+                            onClick={handlePlaneEasterEggTap}
+                            className="hover:text-amber-600 dark:hover:text-amber-400 transition-colors touch-manipulation select-none"
+                        >
+                            © 2026 J-Plan.
+                        </button>
                         <button
                             type="button"
                             onClick={handleOpenReleaseNotes}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 hover:bg-amber-50 dark:bg-gray-800 dark:hover:bg-amber-950/40 text-gray-700 dark:text-gray-300 hover:text-amber-600 dark:hover:text-amber-400 font-mono font-semibold transition-colors"
-                            title="배포 버전 및 패치노트 확인"
+                            onPointerDown={handleVersionPointerDown}
+                            onPointerUp={handleVersionPointerCancel}
+                            onPointerLeave={handleVersionPointerCancel}
+                            onPointerCancel={handleVersionPointerCancel}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 hover:bg-amber-50 dark:bg-gray-800 dark:hover:bg-amber-950/40 text-gray-700 dark:text-gray-300 hover:text-amber-600 dark:hover:text-amber-400 font-mono font-semibold transition-colors touch-manipulation select-none"
+                            title="배포 버전 및 패치노트 확인 (길게 눌러 로고 박물관 이동)"
                         >
                             <Sparkles size={11} className="text-amber-500" />
                             <span>v{__APP_VERSION__}</span>
@@ -313,6 +436,7 @@ const MainLayout: React.FC = () => {
             <FaqModal isOpen={isFaqOpen} onClose={() => setIsFaqOpen(false)} />
             <FeedbackModal isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} />
             <PrivacyPolicyModal isOpen={isPrivacyOpen} onClose={() => setIsPrivacyOpen(false)} />
+            <EasterEggLayer />
         </div>
     );
 };

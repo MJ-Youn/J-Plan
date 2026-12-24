@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Calendar, MapPin, MoreVertical, Edit2, Trash2, Upload, Users, LogOut, Bot, Copy, Search } from 'lucide-react';
+import { Plus, Calendar, MapPin, MoreVertical, Edit2, Trash2, Upload, Users, LogOut, Bot, Copy, Search, Plane } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTravelStore } from '../store/travelStore';
 import type { Travel } from '../types/travel';
 import { isTravelCompleted } from '../utils/weatherService';
+import { detectTravelKeyword } from '../utils/easterEggKeywords';
 import TravelDialog from '../components/travel/dialog/TravelDialog';
 import JsonImportModal from '../components/travel/dialog/JsonImportModal';
 import AiSkillGuideModal from '../components/travel/dialog/AiSkillGuideModal';
@@ -167,14 +168,27 @@ const TravelList: React.FC = () => {
                     <div className="w-10 h-10 border-4 border-amber-200 border-t-amber-600 rounded-full animate-spin"></div>
                 </div>
             ) : travels.length === 0 ? (
-                <div className="text-center py-20 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700">
-                    <p className="text-gray-500 dark:text-gray-400 mb-4">아직 계획된 여행이 없습니다.</p>
-                    <button
-                        onClick={handleOpenCreate}
-                        className="text-amber-600 font-medium hover:underline"
-                    >
-                        첫 번째 여행을 만들어보세요!
-                    </button>
+                <div className="max-w-lg mx-auto my-8 rounded-3xl bg-white dark:bg-gray-800/80 border border-dashed border-amber-300 dark:border-amber-700/70 shadow-sm overflow-hidden">
+                    <div className="bg-amber-50 dark:bg-amber-950/40 px-6 py-3 flex items-center justify-between border-b border-dashed border-amber-200 dark:border-amber-800/60">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-amber-700 dark:text-amber-400">
+                            <Plane size={14} className="rotate-45" />
+                            <span>BLANK BOARDING PASS</span>
+                        </span>
+                        <span className="text-[11px] font-mono text-amber-600/80 dark:text-amber-400/80">OPEN</span>
+                    </div>
+                    <div className="p-8 text-center space-y-4">
+                        <p className="text-lg font-bold text-gray-800 dark:text-gray-100">아직 떠나지 않은 여행이 있어요</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">
+                            빈 탑승권에 첫 번째 목적지를 적어 멋진 여행을 시작해 보세요!
+                        </p>
+                        <button
+                            onClick={handleOpenCreate}
+                            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm transition-colors shadow-sm"
+                        >
+                            <Plus size={16} />
+                            <span>첫 번째 여행 만들기</span>
+                        </button>
+                    </div>
                 </div>
             ) : filteredTravels.length === 0 ? (
                 <div className="text-center py-16 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700">
@@ -183,6 +197,7 @@ const TravelList: React.FC = () => {
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredTravels.map((travel) => {
+                        const keywordMatch = detectTravelKeyword(travel.name, travel.region);
                         return (
                             <div
                                 key={`${travel.ownerId || 'own'}_${travel.id}`}
@@ -193,12 +208,23 @@ const TravelList: React.FC = () => {
                                     className="group block h-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 hover:shadow-xl hover:border-amber-300 dark:hover:border-amber-600 transition-all cursor-pointer"
                                 >
                                     <div className="pr-8">
-                                        {travel.isShared && (
-                                            <div className="inline-flex items-center gap-1 px-2 py-0.5 mb-2 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                                                <Users size={11} />
-                                                <span>공동 작업 · {travel.ownerName || '공유자'}</span>
-                                            </div>
-                                        )}
+                                        <div className="flex flex-wrap items-center gap-1.5 mb-2 empty:hidden">
+                                            {travel.isShared && (
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                                    <Users size={11} />
+                                                    <span>공동 작업 · {travel.ownerName || '공유자'}</span>
+                                                </span>
+                                            )}
+                                            {keywordMatch && (
+                                                <span
+                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border ${keywordMatch.badgeClass}`}
+                                                    title={keywordMatch.message}
+                                                >
+                                                    <span>{keywordMatch.emoji}</span>
+                                                    <span>{keywordMatch.label}</span>
+                                                </span>
+                                            )}
+                                        </div>
                                         <h3 className="text-xl font-semibold mb-3 group-hover:text-amber-600 dark:group-hover:text-amber-500 transition-colors line-clamp-1">{travel.name}</h3>
                                     </div>
                                     <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400 mt-4">

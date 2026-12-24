@@ -9,6 +9,19 @@ export const GITHUB_REPO_URL = 'https://github.com/MJ-Youn/J-Plan';
 
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
     {
+        version: '2.2.0',
+        date: '2026-12-24',
+        title: '공휴일 로고 박물관 & 이스터에그 에디션',
+        highlights: [
+            '공휴일 7일 전(D-7) ~ 당일 자동 적용되는 13종 공휴일 로고 장식(미니 SVG 배지 + 경량 CSS 파티클) 추가',
+            '전체 공휴일 로고를 라이트/다크 모드로 비교하고 헤더에 실시간 미리보기할 수 있는 로고 박물관(/logos) 페이지 추가',
+            '비행기 이륙 애니메이션(로고·푸터 5회 연타), 코나미 커맨드 & 모바일 롱프레스 레트로 공항 전광판, 다크/라이트 연타 무지개, 개발자 콘솔 ASCII 아트 추가',
+            '여행 키워드 배지/토스트, 날씨 이모지 탭 이펙트, 체크리스트 100%·하루 10개+ 일정 파워 J 콘페티 추가',
+            '비행기 탑승권(Boarding Pass) 스타일 GATE 404 페이지 및 빈 여행 목록 카드 추가',
+            'RELEASE.md 및 이스터에그 가이드를 GitHub Wiki로 통합 이전하고 인앱 링크 연결',
+        ],
+    },
+    {
         version: '2.1.0',
         date: '2026-12-21',
         title: '스마트 편집·예산·서비스 안내 & 운영 고도화',

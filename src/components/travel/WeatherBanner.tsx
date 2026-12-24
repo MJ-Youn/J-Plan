@@ -5,6 +5,7 @@ import { CloudSun, Database, ExternalLink, HelpCircle } from 'lucide-react';
 import type { Accommodation, Itinerary, StoredDayWeather, Travel } from '../../types/travel';
 import { fetchTravelWeather, isTravelCompleted } from '../../utils/weatherService';
 import { Tooltip } from '../common/Tooltip';
+import { useEasterEggStore } from '../../store/easterEggStore';
 
 interface WeatherBannerProps {
     travel: Travel;
@@ -52,6 +53,7 @@ const WeatherBanner: React.FC<WeatherBannerProps> = ({
     const geocodingLib = useMapsLibrary('geocoding');
     const [weatherList, setWeatherList] = useState<StoredDayWeather[]>([]);
     const [isFromDb, setIsFromDb] = useState(false);
+    const { triggerWeatherEffect, showToast } = useEasterEggStore();
 
     const savedSnapshotRef = useRef(travel.weatherSnapshot);
     savedSnapshotRef.current = travel.weatherSnapshot;
@@ -194,6 +196,42 @@ const WeatherBanner: React.FC<WeatherBannerProps> = ({
         return null;
     }
 
+    const handleWeatherEmojiTap = (e: React.MouseEvent, w: StoredDayWeather) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const label = `${w.label} ${w.emoji}`;
+        if (/눈|폭설|진눈깨비|❄|☃|🌨/.test(label)) {
+            triggerWeatherEffect('snow');
+            showToast({
+                emoji: '❄️',
+                title: `${w.dayIndex}일차는 눈 예보!`,
+                message: '핫팩이랑 미끄럼 방지 신발 꼭 챙기세요!',
+            });
+        } else if (/비|소나기|뇌우|☔|🌧|⛈/.test(label)) {
+            triggerWeatherEffect('rain');
+            showToast({
+                emoji: '☔',
+                title: `${w.dayIndex}일차는 비 소식이 있어요`,
+                message: '접이식 우산과 방수 신발 챙기는 센스! 실내 동선도 확인해 보세요.',
+            });
+        } else if (/맑음|쾌청|☀|🌤/.test(label)) {
+            triggerWeatherEffect('sunny');
+            showToast({
+                emoji: '😎',
+                title: '여행하기 완벽한 날씨!',
+                message: '우산 대신 선글라스랑 선크림 챙기세요!',
+            });
+        } else {
+            triggerWeatherEffect('cloud');
+            showToast({
+                emoji: w.emoji || '☁️',
+                title: `${w.dayIndex}일차 날씨: ${w.label}`,
+                message: '걷기 딱 좋은 선선한 여행이 될지도 몰라요!',
+            });
+        }
+    };
+
     const isHistorical = weatherList[0]?.isHistoricalRef;
     const formatShortDate = (dateStr: string) => {
         try {
@@ -222,7 +260,15 @@ const WeatherBanner: React.FC<WeatherBannerProps> = ({
                     <span className="font-bold text-sky-700 dark:text-sky-400 shrink-0">
                         {dayWeather.dayIndex}일차({formatShortDate(dayWeather.date)})
                     </span>
-                    <span className="shrink-0">{dayWeather.emoji}</span>
+                    <button
+                        type="button"
+                        onClick={(e) => handleWeatherEmojiTap(e, dayWeather)}
+                        className="shrink-0 hover:scale-125 active:scale-95 transition-transform touch-manipulation"
+                        aria-label={`${dayWeather.dayIndex}일차 날씨 이펙트 보기`}
+                        title="눌러서 날씨 이펙트 보기"
+                    >
+                        {dayWeather.emoji}
+                    </button>
                     <span className="font-bold truncate max-w-[140px] sm:max-w-[180px]">{dayWeather.placeLabel}</span>
                     <span className="whitespace-nowrap">
                         {dayWeather.label} {dayWeather.tempMin}°~{dayWeather.tempMax}°
@@ -285,7 +331,15 @@ const WeatherBanner: React.FC<WeatherBannerProps> = ({
                     <span className="font-bold text-sky-700 dark:text-sky-400">
                         {w.dayIndex}일차({formatShortDate(w.date)})
                     </span>
-                    <span>{w.emoji}</span>
+                    <button
+                        type="button"
+                        onClick={(e) => handleWeatherEmojiTap(e, w)}
+                        className="hover:scale-125 active:scale-95 transition-transform touch-manipulation"
+                        aria-label={`${w.dayIndex}일차 날씨 이펙트 보기`}
+                        title="눌러서 날씨 이펙트 보기"
+                    >
+                        {w.emoji}
+                    </button>
                     <span>
                         {w.tempMin}°/{w.tempMax}°
                     </span>

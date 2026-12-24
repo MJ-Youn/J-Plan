@@ -44,3 +44,184 @@
     transition: background-color 0.3s, color 0.3s;
   }
 }
+
+/* ===== 이스터에그 & 공휴일 로고 경량 애니메이션 ===== */
+@keyframes jplan-logo-fall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 10px), 44px, 0) rotate(var(--spin, 140deg));
+    opacity: 0;
+  }
+}
+
+@keyframes jplan-logo-float {
+  0% {
+    transform: translate3d(0, 6px, 0) scale(0.75);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, -8px), -24px, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes jplan-logo-sparkle {
+  0%, 100% {
+    transform: scale(0.4) rotate(0deg);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.15) rotate(25deg);
+    opacity: 1;
+  }
+}
+
+@keyframes jplan-plane-takeoff {
+  0% {
+    transform: translate3d(-15vw, 12vh, 0) rotate(-18deg) scale(0.9);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(118vw, -55vh, 0) rotate(-26deg) scale(1.25);
+    opacity: 0;
+  }
+}
+
+@keyframes jplan-confetti-fall {
+  0% {
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--confetti-x, 24px), 108vh, 0) rotate(var(--confetti-rot, 540deg));
+    opacity: 0;
+  }
+}
+
+@keyframes jplan-rain-drop {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(-18px, 108vh, 0);
+    opacity: 0.1;
+  }
+}
+
+@keyframes jplan-rainbow-sweep {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(120%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes jplan-sun-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes jplan-flip-in {
+  0% {
+    transform: perspective(600px) rotateX(-75deg);
+    opacity: 0;
+  }
+  100% {
+    transform: perspective(600px) rotateX(0deg);
+    opacity: 1;
+  }
+}
+
+.jplan-logo-fall {
+  animation: jplan-logo-fall var(--dur, 3.2s) linear var(--delay, 0s) infinite;
+}
+
+.jplan-logo-float {
+  animation: jplan-logo-float var(--dur, 3.4s) ease-in-out var(--delay, 0s) infinite;
+}
+
+.jplan-logo-sparkle {
+  animation: jplan-logo-sparkle var(--dur, 2.2s) ease-in-out var(--delay, 0s) infinite;
+}
+
+.jplan-plane-takeoff {
+  animation: jplan-plane-takeoff 2.4s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.jplan-confetti-fall {
+  animation: jplan-confetti-fall var(--dur, 2.6s) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--delay, 0s) forwards;
+}
+
+.jplan-rain-drop {
+  animation: jplan-rain-drop var(--dur, 1.1s) linear var(--delay, 0s) forwards;
+}
+
+.jplan-rainbow-sweep {
+  animation: jplan-rainbow-sweep 1.8s ease-in-out forwards;
+}
+
+.jplan-sun-pulse {
+  animation: jplan-sun-pulse 2s ease-out forwards;
+}
+
+.jplan-flip-in {
+  animation: jplan-flip-in 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jplan-logo-fall,
+  .jplan-logo-float,
+  .jplan-logo-sparkle,
+  .jplan-plane-takeoff,
+  .jplan-confetti-fall,
+  .jplan-rain-drop,
+  .jplan-rainbow-sweep,
+  .jplan-sun-pulse,
+  .jplan-flip-in {
+    animation: none !important;
+  }
+}
+

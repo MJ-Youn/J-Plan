@@ -10,6 +10,8 @@ import TravelDetail from './pages/TravelDetail';
 import TravelList from './pages/TravelList';
 import SharedTravelDetail from './pages/SharedTravelDetail';
 import AdminDashboard from './pages/AdminDashboard';
+import HolidayLogoGallery from './pages/HolidayLogoGallery';
+import NotFound from './pages/NotFound';
 
 /**
  * 앱 루트 컴포넌트입니다.
@@ -65,7 +67,15 @@ function App() {
                         path="admin"
                         element={<AdminDashboard />}
                     />
+                    <Route
+                        path="logos"
+                        element={<HolidayLogoGallery />}
+                    />
                 </Route>
+                <Route
+                    path="*"
+                    element={<NotFound />}
+                />
             </Routes>
         </BrowserRouter>
     );

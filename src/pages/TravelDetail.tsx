@@ -23,6 +23,8 @@ import ConflictModal from '../components/travel/dialog/ConflictModal';
 import { calculateRouteInfo } from '../utils/routeCalculator';
 import { exportTravelToIcs } from '../utils/icsExporter';
 import { isTravelCompleted } from '../utils/weatherService';
+import { useEasterEggStore } from '../store/easterEggStore';
+import { detectTravelKeyword } from '../utils/easterEggKeywords';
 import type { Itinerary, TravelExportData } from '../types/travel';
 
 /**
@@ -156,6 +158,50 @@ const TravelDetail: React.FC = () => {
                 return a.time.localeCompare(b.time);
             });
     }, [itineraries, id, selectedDay]);
+
+    const { showToast, triggerConfetti } = useEasterEggStore();
+    const keywordShownRef = useRef<string | null>(null);
+    const powerJShownRef = useRef<string | null>(null);
+
+    const travelItinerariesForEgg = useMemo(
+        () => (id ? itineraries.filter((i) => i.travelId === id) : []),
+        [itineraries, id],
+    );
+
+    useEffect(() => {
+        if (!travel || !id) return;
+        if (keywordShownRef.current === id) return;
+        const match = detectTravelKeyword(travel.name, travel.region);
+        if (match) {
+            keywordShownRef.current = id;
+            showToast({
+                emoji: match.emoji,
+                title: `${match.label} 모드 ON!`,
+                message: match.message,
+                durationMs: 3600,
+            });
+        }
+    }, [travel, id, showToast]);
+
+    useEffect(() => {
+        if (!travel || !id) return;
+        if (powerJShownRef.current === id) return;
+        const counts = new Map<number, number>();
+        for (const item of travelItinerariesForEgg) {
+            counts.set(item.dayIndex, (counts.get(item.dayIndex) ?? 0) + 1);
+        }
+        const maxPerDay = Math.max(0, ...counts.values());
+        if (maxPerDay >= 10) {
+            powerJShownRef.current = id;
+            triggerConfetti();
+            showToast({
+                emoji: '🔥',
+                title: `하루 ${maxPerDay}개 일정! 극단적 파워 J 인정!`,
+                message: '빈틈없는 완벽한 동선입니다. 체력 안배도 잊지 마세요!',
+                durationMs: 4200,
+            });
+        }
+    }, [travel, id, travelItinerariesForEgg, triggerConfetti, showToast]);
 
     if (isLoading) {
         return (

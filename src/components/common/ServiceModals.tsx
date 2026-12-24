@@ -74,12 +74,12 @@ export const ReleaseNotesModal: React.FC<BaseModalProps> = ({ isOpen, onClose })
                 </div>
                 <div className="px-5 py-3 border-t border-gray-100 dark:border-zinc-800 flex items-center justify-between text-xs text-gray-500">
                     <a
-                        href={`${GITHUB_REPO_URL}/blob/main/RELEASE.md`}
+                        href={`${GITHUB_REPO_URL}/wiki/Release-Notes`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 hover:underline font-semibold"
                     >
-                        GitHub에서 전체 RELEASE.md 보기 <ExternalLink size={12} />
+                        GitHub Wiki에서 전체 릴리스 노트 보기 <ExternalLink size={12} />
                     </a>
                     <button
                         type="button"

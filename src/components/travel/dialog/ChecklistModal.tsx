@@ -19,6 +19,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { ChecklistCategory, ChecklistItem, Travel, TravelDocument } from '../../../types/travel';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { useTravelStore } from '../../../store/travelStore';
+import { useEasterEggStore } from '../../../store/easterEggStore';
 import { fetchDocumentBlobUrl, fetchTravelDocuments } from '../../../utils/documentService';
 
 interface ChecklistModalProps {
@@ -117,16 +118,27 @@ const ChecklistModalContent: React.FC<ChecklistModalProps> = ({
         };
     }, [travel.id, travel.ownerId, shareId]);
 
+    const { triggerConfetti, showToast } = useEasterEggStore();
+
     const totalCount = checklists.length;
     const doneCount = checklists.filter((c) => c.isChecked).length;
     const progressPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
     const handleToggle = (id: string) => {
         if (!canEdit) return;
-        setChecklists(
-            travel.id,
-            checklists.map((c) => (c.id === id ? { ...c, isChecked: !c.isChecked } : c)),
-        );
+        const nextList = checklists.map((c) => (c.id === id ? { ...c, isChecked: !c.isChecked } : c));
+        setChecklists(travel.id, nextList);
+
+        const nextDone = nextList.filter((c) => c.isChecked).length;
+        if (nextList.length > 0 && nextDone === nextList.length && doneCount < totalCount) {
+            triggerConfetti();
+            showToast({
+                emoji: '🏆',
+                title: '완벽한 준비! 파워 J 인증 완료!',
+                message: '체크리스트 100% 달성! 이제 마음 편히 떠나기만 하세요.',
+                durationMs: 4200,
+            });
+        }
     };
 
     const handleAdd = (e: React.FormEvent) => {

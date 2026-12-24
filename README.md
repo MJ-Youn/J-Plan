@@ -192,6 +192,16 @@ j-plan/
 
 ---
 
+## 📚 문서 (GitHub Wiki)
+
+상세 가이드, 이스터에그 화면 캡처, 전체 릴리스 노트는 **[J-Plan Wiki](https://github.com/MJ-Youn/J-Plan/wiki)**에서 확인할 수 있습니다.
+
+- [홈 (프로젝트 소개)](https://github.com/MJ-Youn/J-Plan/wiki/Home)
+- [이스터에그 가이드](https://github.com/MJ-Youn/J-Plan/wiki/Easter-Eggs)
+- [릴리스 노트](https://github.com/MJ-Youn/J-Plan/wiki/Release-Notes)
+
+---
+
 ## 👤 Author
 
 **윤명준 (MJ Yun)**  
