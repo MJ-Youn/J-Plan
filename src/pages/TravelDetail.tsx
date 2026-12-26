@@ -206,7 +206,7 @@ const TravelDetail: React.FC = () => {
     if (isLoading) {
         return (
             <div className="flex items-center justify-center h-64">
-                <div className="w-10 h-10 border-4 border-amber-200 border-t-amber-600 rounded-full animate-spin" />
+                <div className="w-10 h-10 border-4 border-sky-200 border-t-sky-600 rounded-full animate-spin" />
             </div>
         );
     }
@@ -217,7 +217,7 @@ const TravelDetail: React.FC = () => {
                 <h2 className="text-2xl font-bold mb-4">존재하지 않거나 삭제된 여행입니다.</h2>
                 <button
                     onClick={() => navigate('/travels')}
-                    className="text-amber-600 hover:underline font-medium"
+                    className="text-sky-600 dark:text-sky-400 hover:underline font-medium"
                 >
                     목록으로 돌아가기
                 </button>

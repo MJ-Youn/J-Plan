@@ -1,5 +1,4 @@
 import React from 'react';
-import { Map } from 'lucide-react';
 import {
     formatHolidayDday,
     getActiveHoliday,
@@ -7,6 +6,7 @@ import {
     type HolidayId,
     type HolidayTheme,
 } from '../../utils/holidays';
+import { JPLAN_AIRPLANE_PATH } from '../../utils/holidayFavicon';
 
 interface HolidayLogoProps {
     /** 지정하면 오늘 날짜 대신 해당 공휴일 테마로 고정 렌더링 (갤러리 미리보기용) */
@@ -249,13 +249,21 @@ const HolidayLogo: React.FC<HolidayLogoProps> = ({
               : getActiveHoliday();
 
     const activeTheme = resolvedMatch?.theme ?? null;
-    const accentClass = activeTheme?.accentClass ?? 'text-amber-600 dark:text-amber-500';
+    const accentClass = activeTheme?.accentClass ?? 'text-sky-600 dark:text-sky-400';
 
     return (
         <span className={`relative inline-flex items-center space-x-2 select-none ${accentClass}`}>
             {activeTheme && <LogoParticles theme={activeTheme} />}
             <span className="relative inline-flex items-center justify-center shrink-0">
-                <Map size={size} />
+                <svg
+                    viewBox="0 0 24 24"
+                    width={size}
+                    height={size}
+                    fill="currentColor"
+                    aria-hidden="true"
+                >
+                    <path d={JPLAN_AIRPLANE_PATH} />
+                </svg>
                 {activeTheme && <HolidayBadgeSvg id={activeTheme.id} />}
             </span>
             <span className={`relative z-10 ${textClassName}`}>J-Plan</span>

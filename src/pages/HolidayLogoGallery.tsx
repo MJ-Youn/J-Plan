@@ -47,18 +47,18 @@ const HolidayLogoGallery: React.FC = () => {
                     <div className="space-y-1">
                         <Link
                             to="/travels"
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-amber-600 dark:text-gray-400 dark:hover:text-amber-400 transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-sky-600 dark:text-gray-400 dark:hover:text-sky-400 transition-colors"
                         >
                             <ArrowLeft size={14} />
                             <span>내 여행 일정으로 돌아가기</span>
                         </Link>
                         <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
-                            <Sparkles className="text-amber-500" size={26} />
+                            <Sparkles className="text-sky-500 dark:text-sky-400" size={26} />
                             <span>J-Plan 로고 박물관</span>
                         </h1>
                         <p className="text-sm text-gray-600 dark:text-gray-400">
-                            공휴일 <strong>7일 전(D-7)부터 당일</strong>까지 상단 로고가 자동으로 변신해요.
-                            카드의 미리보기를 눌러 헤더에 바로 적용해 볼 수 있습니다.
+                            공휴일 <strong>7일 전(D-7)부터 당일</strong>까지 상단 로고와 <strong>브라우저 파비콘</strong>이 자동으로 변신해요.
+                            카드의 미리보기를 눌러 헤더와 파비콘에 바로 적용해 볼 수 있습니다.
                         </p>
                     </div>
 
@@ -83,7 +83,7 @@ const HolidayLogoGallery: React.FC = () => {
                                     message: '당신은 진정한 J-Plan 탐험가입니다.',
                                 });
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white transition-colors"
                         >
                             <Sparkles size={14} />
                             <span>축하 터뜨리기</span>
@@ -92,9 +92,9 @@ const HolidayLogoGallery: React.FC = () => {
                 </div>
 
                 {/* 현재 적용 중인 로고 배너 */}
-                <div className="rounded-2xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="rounded-2xl border border-sky-200 dark:border-sky-800/70 bg-sky-50/70 dark:bg-sky-950/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
-                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
+                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 dark:text-sky-400">
                             <CalendarDays size={14} />
                             <span>
                                 {activeMatch
@@ -126,7 +126,7 @@ const HolidayLogoGallery: React.FC = () => {
                             <div className="bg-white py-6 px-3 flex items-center justify-center">
                                 <HolidayLogo holidayId="default" size={24} textClassName="font-bold text-base tracking-tight" />
                             </div>
-                            <div className="bg-zinc-900 py-6 px-3 flex items-center justify-center">
+                            <div className="bg-slate-900 py-6 px-3 flex items-center justify-center">
                                 <HolidayLogo holidayId="default" size={24} textClassName="font-bold text-base tracking-tight" />
                             </div>
                         </div>
@@ -154,7 +154,7 @@ const HolidayLogoGallery: React.FC = () => {
                                 key={theme.id}
                                 className={`rounded-2xl border overflow-hidden flex flex-col transition-all ${
                                     isPreviewing
-                                        ? 'border-amber-500 ring-2 ring-amber-500/30 bg-amber-50/30 dark:bg-amber-950/20'
+                                        ? 'border-sky-500 ring-2 ring-sky-500/30 bg-sky-50/30 dark:bg-sky-950/20'
                                         : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800/60'
                                 }`}
                             >
@@ -167,7 +167,7 @@ const HolidayLogoGallery: React.FC = () => {
                                             textClassName="font-bold text-base tracking-tight"
                                         />
                                     </div>
-                                    <div className="bg-zinc-900 py-6 px-3 flex items-center justify-center overflow-hidden">
+                                    <div className="bg-slate-900 py-6 px-3 flex items-center justify-center overflow-hidden">
                                         <HolidayLogo
                                             holidayId={theme.id}
                                             size={24}
@@ -182,7 +182,7 @@ const HolidayLogoGallery: React.FC = () => {
                                             <h2 className="font-bold text-base flex items-center gap-1.5">
                                                 <span>{theme.name}</span>
                                                 {isToday && (
-                                                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 font-bold">
+                                                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 font-bold">
                                                         오늘 적용
                                                     </span>
                                                 )}
@@ -200,12 +200,12 @@ const HolidayLogoGallery: React.FC = () => {
                                         onClick={() => handlePreview(isPreviewing ? null : theme.id, theme.name)}
                                         className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors touch-manipulation ${
                                             isPreviewing
-                                                ? 'bg-amber-600 text-white hover:bg-amber-700'
-                                                : 'bg-gray-100 hover:bg-amber-50 dark:bg-gray-700/70 dark:hover:bg-amber-950/50 text-gray-700 dark:text-gray-200 hover:text-amber-700 dark:hover:text-amber-300'
+                                                ? 'bg-sky-600 text-white hover:bg-sky-700'
+                                                : 'bg-gray-100 hover:bg-sky-50 dark:bg-gray-700/70 dark:hover:bg-sky-950/50 text-gray-700 dark:text-gray-200 hover:text-sky-700 dark:hover:text-sky-300'
                                         }`}
                                     >
                                         <Eye size={13} />
-                                        <span>{isPreviewing ? '헤더 미리보기 적용 중 (해제)' : '헤더에 미리보기 적용'}</span>
+                                        <span>{isPreviewing ? '헤더 · 파비콘 미리보기 중 (해제)' : '헤더 · 파비콘 미리보기'}</span>
                                     </button>
                                 </div>
                             </div>

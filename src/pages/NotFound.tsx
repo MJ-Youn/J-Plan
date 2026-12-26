@@ -15,12 +15,12 @@ const NotFound: React.FC = () => {
 
             <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xl overflow-hidden">
                 {/* 탑승권 상단 */}
-                <div className="bg-amber-500 text-zinc-950 px-6 py-4 flex items-center justify-between">
+                <div className="bg-sky-600 text-white px-6 py-4 flex items-center justify-between">
                     <div className="flex items-center gap-2 font-bold text-sm tracking-wide">
                         <Plane size={18} className="rotate-45" />
                         <span>BOARDING PASS</span>
                     </div>
-                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-zinc-950/15">
+                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-white/20">
                         GATE 404
                     </span>
                 </div>
@@ -32,14 +32,14 @@ const NotFound: React.FC = () => {
                             <div className="text-[11px] font-mono text-gray-400">FROM</div>
                             <div className="text-3xl font-black tracking-tight">NOW</div>
                         </div>
-                        <div className="flex-1 flex items-center gap-2 text-amber-500">
-                            <span className="flex-1 border-t-2 border-dashed border-amber-300 dark:border-amber-700" />
+                        <div className="flex-1 flex items-center gap-2 text-sky-500 dark:text-sky-400">
+                            <span className="flex-1 border-t-2 border-dashed border-sky-300 dark:border-sky-700" />
                             <Plane size={20} className="shrink-0 rotate-45" />
-                            <span className="flex-1 border-t-2 border-dashed border-amber-300 dark:border-amber-700" />
+                            <span className="flex-1 border-t-2 border-dashed border-sky-300 dark:border-sky-700" />
                         </div>
                         <div className="text-right">
                             <div className="text-[11px] font-mono text-gray-400">TO</div>
-                            <div className="text-3xl font-black tracking-tight text-amber-600 dark:text-amber-400">???</div>
+                            <div className="text-3xl font-black tracking-tight text-sky-600 dark:text-sky-400">???</div>
                         </div>
                     </div>
 
@@ -55,7 +55,7 @@ const NotFound: React.FC = () => {
                     <div className="flex flex-col sm:flex-row gap-2.5">
                         <Link
                             to="/travels"
-                            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm transition-colors"
+                            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm transition-colors"
                         >
                             <Home size={16} />
                             <span>내 여행 일정으로</span>
@@ -64,7 +64,7 @@ const NotFound: React.FC = () => {
                             to="/logos"
                             className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 font-semibold text-sm transition-colors"
                         >
-                            <Sparkles size={15} className="text-amber-500" />
+                            <Sparkles size={15} className="text-sky-500 dark:text-sky-400" />
                             <span>로고 박물관</span>
                         </Link>
                     </div>

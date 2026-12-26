@@ -118,7 +118,7 @@ const TravelList: React.FC = () => {
                     </button>
                     <button
                         onClick={handleOpenCreate}
-                        className="flex items-center space-x-2 bg-amber-600 hover:bg-amber-700 text-white px-3.5 sm:px-4 py-2 rounded-lg font-medium transition-colors shadow-md text-sm"
+                        className="flex items-center space-x-2 bg-sky-600 hover:bg-sky-700 text-white px-3.5 sm:px-4 py-2 rounded-lg font-medium transition-colors shadow-md text-sm"
                     >
                         <Plus size={18} />
                         <span>새 여행 만들기</span>
@@ -135,7 +135,7 @@ const TravelList: React.FC = () => {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="여행명 또는 지역 검색..."
-                            className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                            className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/40"
                         />
                     </div>
                     <div className="flex items-center gap-1.5 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl self-start sm:self-auto">
@@ -152,7 +152,7 @@ const TravelList: React.FC = () => {
                                 onClick={() => setStatusFilter(tab.id)}
                                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                                     statusFilter === tab.id
-                                        ? 'bg-white dark:bg-gray-700 text-amber-600 dark:text-amber-400 shadow-sm'
+                                        ? 'bg-white dark:bg-gray-700 text-sky-600 dark:text-sky-400 shadow-sm'
                                         : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
                                 }`}
                             >
@@ -165,16 +165,16 @@ const TravelList: React.FC = () => {
 
             {isLoading ? (
                 <div className="flex justify-center py-20">
-                    <div className="w-10 h-10 border-4 border-amber-200 border-t-amber-600 rounded-full animate-spin"></div>
+                    <div className="w-10 h-10 border-4 border-sky-200 border-t-sky-600 rounded-full animate-spin"></div>
                 </div>
             ) : travels.length === 0 ? (
-                <div className="max-w-lg mx-auto my-8 rounded-3xl bg-white dark:bg-gray-800/80 border border-dashed border-amber-300 dark:border-amber-700/70 shadow-sm overflow-hidden">
-                    <div className="bg-amber-50 dark:bg-amber-950/40 px-6 py-3 flex items-center justify-between border-b border-dashed border-amber-200 dark:border-amber-800/60">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-amber-700 dark:text-amber-400">
+                <div className="max-w-lg mx-auto my-8 rounded-3xl bg-white dark:bg-gray-800/80 border border-dashed border-sky-300 dark:border-sky-700/70 shadow-sm overflow-hidden">
+                    <div className="bg-sky-50 dark:bg-sky-950/40 px-6 py-3 flex items-center justify-between border-b border-dashed border-sky-200 dark:border-sky-800/60">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-sky-700 dark:text-sky-400">
                             <Plane size={14} className="rotate-45" />
                             <span>BLANK BOARDING PASS</span>
                         </span>
-                        <span className="text-[11px] font-mono text-amber-600/80 dark:text-amber-400/80">OPEN</span>
+                        <span className="text-[11px] font-mono text-sky-600/80 dark:text-sky-400/80">OPEN</span>
                     </div>
                     <div className="p-8 text-center space-y-4">
                         <p className="text-lg font-bold text-gray-800 dark:text-gray-100">아직 떠나지 않은 여행이 있어요</p>
@@ -183,7 +183,7 @@ const TravelList: React.FC = () => {
                         </p>
                         <button
                             onClick={handleOpenCreate}
-                            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm transition-colors shadow-sm"
+                            className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm transition-colors shadow-sm"
                         >
                             <Plus size={16} />
                             <span>첫 번째 여행 만들기</span>
@@ -205,7 +205,7 @@ const TravelList: React.FC = () => {
                             >
                                 <Link
                                     to={`/travels/${travel.id}`}
-                                    className="group block h-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 hover:shadow-xl hover:border-amber-300 dark:hover:border-amber-600 transition-all cursor-pointer"
+                                    className="group block h-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 hover:shadow-xl hover:border-sky-300 dark:hover:border-sky-600 transition-all cursor-pointer"
                                 >
                                     <div className="pr-8">
                                         <div className="flex flex-wrap items-center gap-1.5 mb-2 empty:hidden">
@@ -225,7 +225,7 @@ const TravelList: React.FC = () => {
                                                 </span>
                                             )}
                                         </div>
-                                        <h3 className="text-xl font-semibold mb-3 group-hover:text-amber-600 dark:group-hover:text-amber-500 transition-colors line-clamp-1">{travel.name}</h3>
+                                        <h3 className="text-xl font-semibold mb-3 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors line-clamp-1">{travel.name}</h3>
                                     </div>
                                     <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400 mt-4">
                                         <div className="flex items-center space-x-2">

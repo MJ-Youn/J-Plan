@@ -8,6 +8,7 @@ import { useEasterEggStore } from '../../store/easterEggStore';
 import { usePwa } from '../../hooks/usePwa';
 import { useKonamiCode } from '../../hooks/useKonamiCode';
 import { getActiveHoliday } from '../../utils/holidays';
+import { applyHolidayFavicon } from '../../utils/holidayFavicon';
 import { GITHUB_REPO_URL } from '../../data/releaseNotes';
 import { FaqModal, FeedbackModal, PrivacyPolicyModal, ReleaseNotesModal } from '../common/ServiceModals';
 import HolidayLogo from '../common/HolidayLogo';
@@ -151,6 +152,10 @@ const MainLayout: React.FC = () => {
     }, [theme]);
 
     useEffect(() => {
+        applyHolidayFavicon(previewHolidayId);
+    }, [previewHolidayId]);
+
+    useEffect(() => {
         if (import.meta.env.DEV) return;
         let cancelled = false;
         fetch('/api/notice')
@@ -247,7 +252,7 @@ const MainLayout: React.FC = () => {
                         {(canInstall || isIosInstallable) && (
                             <button
                                 onClick={handleInstallClick}
-                                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/70 transition-colors"
+                                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-50 text-sky-700 hover:bg-sky-100 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:bg-sky-900/60 border border-sky-200 dark:border-sky-800/70 transition-colors"
                                 title="홈 화면에 J-Plan 앱 설치"
                             >
                                 <Download size={14} />
@@ -268,7 +273,7 @@ const MainLayout: React.FC = () => {
                                 {user.isAdmin && (
                                     <Link
                                         to="/admin"
-                                        className="p-2 text-gray-500 hover:text-amber-600 transition-colors"
+                                        className="p-2 text-gray-500 hover:text-sky-600 dark:hover:text-sky-400 transition-colors"
                                         title="관리자 대시보드"
                                         aria-label="Admin Dashboard"
                                     >
@@ -292,7 +297,7 @@ const MainLayout: React.FC = () => {
                         ) : !isLoading ? (
                             <Link
                                 to="/login"
-                                className="text-sm font-medium px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
+                                className="text-sm font-medium px-4 py-2 bg-sky-600 text-white rounded-lg hover:bg-sky-700 transition-colors"
                             >
                                 로그인
                             </Link>
@@ -373,7 +378,7 @@ const MainLayout: React.FC = () => {
                         <button
                             type="button"
                             onClick={handlePlaneEasterEggTap}
-                            className="hover:text-amber-600 dark:hover:text-amber-400 transition-colors touch-manipulation select-none"
+                            className="hover:text-sky-600 dark:hover:text-sky-400 transition-colors touch-manipulation select-none"
                         >
                             © 2026 J-Plan.
                         </button>
@@ -384,12 +389,12 @@ const MainLayout: React.FC = () => {
                             onPointerUp={handleVersionPointerCancel}
                             onPointerLeave={handleVersionPointerCancel}
                             onPointerCancel={handleVersionPointerCancel}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 hover:bg-amber-50 dark:bg-gray-800 dark:hover:bg-amber-950/40 text-gray-700 dark:text-gray-300 hover:text-amber-600 dark:hover:text-amber-400 font-mono font-semibold transition-colors touch-manipulation select-none"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 hover:bg-sky-50 dark:bg-gray-800 dark:hover:bg-sky-950/40 text-gray-700 dark:text-gray-300 hover:text-sky-600 dark:hover:text-sky-400 font-mono font-semibold transition-colors touch-manipulation select-none"
                             title="배포 버전 및 패치노트 확인 (길게 눌러 로고 박물관 이동)"
                         >
-                            <Sparkles size={11} className="text-amber-500" />
+                            <Sparkles size={11} className="text-sky-500 dark:text-sky-400" />
                             <span>v{__APP_VERSION__}</span>
-                            {hasUnseenRelease && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />}
+                            {hasUnseenRelease && <span className="w-1.5 h-1.5 rounded-full bg-sky-500 dark:bg-sky-400 animate-pulse" />}
                         </button>
                     </div>
                     <div className="flex items-center gap-3 flex-wrap">

@@ -9,6 +9,17 @@ export const GITHUB_REPO_URL = 'https://github.com/MJ-Youn/J-Plan';
 
 export const RELEASE_NOTES: ReleaseNoteEntry[] = [
     {
+        version: '2.3.0',
+        date: '2026-12-26',
+        title: '하늘색 리브랜딩 & 비행기 로고 · 공휴일 동적 파비콘',
+        highlights: [
+            '사이트 로고(지도)와 파비콘·PWA 아이콘(배낭)을 채움형 이륙 비행기 실루엣으로 통일',
+            '브랜드 컬러를 블랙·주황에서 맑은 하늘색(Sky-600/400) & 슬레이트 다크 톤으로 개편 (오프라인·경고 배지는 주황색으로 의미 분리)',
+            '13종 공휴일 테마(D-7 ~ 당일)에 맞춰 브라우저 탭 파비콘도 자동 변경되는 동적 파비콘 지원 및 로고 박물관(/logos) 실시간 미리보기 연동',
+            '로그인 화면, 여행 목록, 상세 헤더, 일차 필터, GATE 404 탑승권, PWA manifest theme-color 전반의 디자인 통일',
+        ],
+    },
+    {
         version: '2.2.1',
         date: '2026-12-24',
         title: '보안 강화 패치',

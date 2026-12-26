@@ -211,7 +211,7 @@ const DetailHeader: React.FC<DetailHeaderProps> = ({
                 <button
                     onClick={onOpenAccModal}
                     title="일차별 숙소 정보 설정"
-                    className="flex items-center space-x-1 px-2.5 py-1.5 sm:py-2 bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-lg text-xs sm:text-sm font-medium hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors shrink-0"
+                    className="flex items-center space-x-1 px-2.5 py-1.5 sm:py-2 bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400 rounded-lg text-xs sm:text-sm font-medium hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors shrink-0"
                 >
                     <HomeIcon size={15} />
                     <span className="hidden lg:inline">숙소 설정</span>
@@ -220,7 +220,7 @@ const DetailHeader: React.FC<DetailHeaderProps> = ({
                 <button
                     onClick={onOpenNewItinerary}
                     title="새로운 일정 추가"
-                    className="flex items-center space-x-1 px-3 py-1.5 sm:py-2 bg-amber-600 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-amber-700 transition-colors shadow-sm shrink-0"
+                    className="flex items-center space-x-1 px-3 py-1.5 sm:py-2 bg-sky-600 text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-sky-700 transition-colors shadow-sm shrink-0"
                 >
                     <Plus size={15} />
                     <span>일정 추가</span>
